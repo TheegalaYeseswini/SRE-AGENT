@@ -1,0 +1,37 @@
+# Week 1 sample service
+
+This small local stack demonstrates the request path:
+
+```text
+Browser → Nginx frontend → FastAPI → PostgreSQL + Redis
+```
+
+## Run it
+
+From this directory, run:
+
+```powershell
+docker compose up --build
+```
+
+Then open `http://localhost:8080`, select **Check service**, and confirm the page shows a message from PostgreSQL and the cached value from Redis. The API health endpoint is at `http://localhost:8000/health`.
+
+Stop the stack with `Ctrl+C`, then run `docker compose down`. To also remove the local database volume and its demo data, use `docker compose down -v`.
+
+## What each piece does
+
+- `frontend/`: static page served by Nginx
+- `api/`: FastAPI application; reads PostgreSQL and writes/reads Redis
+- `db`: PostgreSQL stores the sample message
+- `cache`: Redis stores the API's most recent read
+
+The credentials and `X-Demo-Token` in `docker-compose.yml` are fixed demo-only values for this local exercise. The API is published on loopback only. Do not reuse the credentials or demo token outside the sample app or add real credentials to the repository.
+
+The dashboard's latency and error-rate panels are placeholders until Week 2 telemetry is connected. JSON contracts, mock telemetry, the diagnosis prompt, and the Week 1 learning report live in `schemas/`, `examples/`, `prompts/`, and `docs/`.
+
+## Week 1 learning checkpoints
+
+- Identify the four containers and the network path between them.
+- Explain why the API waits for the database health check.
+- Use `docker compose ps` to inspect service state and `docker compose logs api` to read API logs.
+- Compare the API's `/health` response with `/api/summary`.

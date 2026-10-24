@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SRE Agent Dashboard</title>
+    <style>
+      :root { color-scheme: light; font: 16px system-ui, sans-serif; color: #172033; background: #f4f6fa; }
+      body { max-width: 68rem; margin: 2rem auto; padding: 0 1rem; }
+      header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+      h1 { margin-bottom: .3rem; }
+      .muted { color: #667085; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin: 1.25rem 0; }
+      section { background: white; border: 1px solid #d8deea; border-radius: 12px; padding: 1rem 1.2rem; }
+      .status { font-weight: 650; }
+      .placeholder { min-height: 5rem; display: grid; place-items: center; border: 1px dashed #b9c3d4; border-radius: 8px; color: #667085; background: #fafbfc; }
+      button { padding: .6rem .9rem; border: 0; border-radius: 8px; color: white; background: #2456a6; cursor: pointer; }
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>SRE Agent Dashboard</h1>
+        <div class="muted">Week 1 shell · live telemetry panels arrive in Week 2</div>
+      </div>
+      <button id="refresh">Check sample service</button>
+    </header>
+
+    <div class="grid">
+      <section><h2>Service health</h2><p id="health" class="status">Not checked</p></section>
+      <section><h2>Database and cache</h2><p id="dependencies" class="status">Not checked</p></section>
+      <section><h2>Request path</h2><p class="status">Browser → Nginx → API → PostgreSQL + Redis</p></section>
+    </div>
+
+    <div class="grid">
+      <section><h2>Latency</h2><div class="placeholder">Placeholder · Prometheus data in Week 2</div></section>
+      <section><h2>Error rate</h2><div class="placeholder">Placeholder · Prometheus data in Week 2</div></section>
+    </div>
+    <section>
+      <h2>Latest service response</h2>
+      <pre id="result" class="muted">Select “Check sample service” to query the API.</pre>
+    </section>
+
+    <script>
+      const token = "local-dev-token"; // Local demo only; replace with real auth before non-local use.
+      document.querySelector("#refresh").addEventListener("click", async () => {
+        const health = document.querySelector("#health");
+        const dependencies = document.querySelector("#dependencies");
+        const result = document.querySelector("#result");
+        health.textContent = "Checking…";
+        try {
+          const healthResponse = await fetch("http://localhost:8000/health");
+          const healthBody = await healthResponse.json();
+          if (!healthResponse.ok) throw new Error(healthBody.detail || healthResponse.statusText);
+          health.textContent = healthBody.status;
+          dependencies.textContent = `Database: ${healthBody.database} · Cache: ${healthBody.cache}`;
+
+          const response = await fetch("http://localhost:8000/api/summary", {
+            headers: { "X-Demo-Token": token }
+          });
+          const body = await response.json();
+          if (!response.ok) throw new Error(body.detail || response.statusText);
+          result.textContent = JSON.stringify(body, null, 2);
+        } catch (error) {
+          health.textContent = "Check failed";
+          dependencies.textContent = "Could not verify dependencies";
+          result.textContent = error.message;
+        }
+      });
+    </script>
+  </body>
+</html>
