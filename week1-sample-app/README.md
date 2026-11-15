@@ -27,7 +27,7 @@ Stop the stack with `Ctrl+C`, then run `docker compose down`. To also remove the
 
 The credentials and `X-Demo-Token` in `docker-compose.yml` are fixed demo-only values for this local exercise. The API is published on loopback only. Do not reuse the credentials or demo token outside the sample app or add real credentials to the repository.
 
-The dashboard's latency and error-rate panels are placeholders until Week 2 telemetry is connected. JSON contracts, mock telemetry, the diagnosis prompt, and the Week 1 learning report live in `schemas/`, `examples/`, `prompts/`, and `docs/`.
+The dashboard now reads latency and 5xx metrics from Prometheus. JSON contracts, mock telemetry, the diagnosis prompt, and learning reports live in `schemas/`, `examples/`, `prompts/`, and `docs/`.
 
 ## Week 1 learning checkpoints
 
@@ -35,3 +35,11 @@ The dashboard's latency and error-rate panels are placeholders until Week 2 tele
 - Explain why the API waits for the database health check.
 - Use `docker compose ps` to inspect service state and `docker compose logs api` to read API logs.
 - Compare the API's `/health` response with `/api/summary`.
+
+## Week 2 observability
+
+Start or refresh the full stack with `docker compose up --build -d`. Prometheus is at `http://localhost:9090`; Grafana is at `http://localhost:3000` with the local demo login `admin` / `local_grafana_only`. The data source and starter dashboard are provisioned from this project's files.
+
+The API exposes Prometheus metrics at `/metrics`, a Prometheus-backed view at `/api/telemetry`, and evidence values at `/api/diagnosis/evidence`. The dashboard buttons activate reversible in-process faults and clear them. Fault events are written to PostgreSQL. The database/cache faults simulate dependency failures in the API and do not stop or modify those containers.
+
+The demo API token and Grafana password are fixed local-learning values. Ports bind to loopback. Do not use these values outside the local demo.
