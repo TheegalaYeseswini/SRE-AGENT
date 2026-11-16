@@ -14,8 +14,14 @@ services:
     environment:
       DATABASE_URL: postgresql://sre:sre_local_only@db:5432/sre_demo
       REDIS_URL: redis://cache:6379/0
-      DEMO_API_TOKEN: local-dev-token
+      DEMO_API_TOKEN: ${DEMO_API_TOKEN:-local-dev-token}
       PROMETHEUS_URL: http://prometheus:9090
+      LOKI_URL: http://loki:3100
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+    volumes:
+      - ./schemas:/app/schemas:ro
+      - ./prompts:/app/prompts:ro
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -47,7 +53,7 @@ services:
     image: redis:7-alpine
 
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.1.0
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -60,8 +66,14 @@ services:
       api:
         condition: service_healthy
 
+  loki:
+    image: grafana/loki:3.0.0
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "127.0.0.1:3100:3100"
+
   grafana:
-    image: grafana/grafana:13.3.0
+    image: grafana/grafana:11.4.0
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: local_grafana_only
@@ -74,6 +86,7 @@ services:
       - "127.0.0.1:3000:3000"
     depends_on:
       - prometheus
+      - loki
 
 volumes:
   postgres_data:
