@@ -43,3 +43,7 @@ Start or refresh the full stack with `docker compose up --build -d`. Prometheus 
 The API exposes Prometheus metrics at `/metrics`, a Prometheus-backed view at `/api/telemetry`, and evidence values at `/api/diagnosis/evidence`. The dashboard buttons activate reversible in-process faults and clear them. Fault events are written to PostgreSQL. The database/cache faults simulate dependency failures in the API and do not stop or modify those containers.
 
 The demo API token and Grafana password are fixed local-learning values. Ports bind to loopback. Do not use these values outside the local demo.
+
+## Tests
+With Postgres and Redis running (`docker compose up -d db cache`): `pip install -r requirements-dev.txt && pytest tests`.
+See `../REVIEW-FIXES.md` for what changed after the Week 1-5 review.

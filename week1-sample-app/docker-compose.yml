@@ -19,6 +19,7 @@ services:
       LOKI_URL: http://loki:3100
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      SELF_BASE_URL: http://127.0.0.1:8000
     volumes:
       - ./schemas:/app/schemas:ro
       - ./prompts:/app/prompts:ro
@@ -30,7 +31,7 @@ services:
       cache:
         condition: service_started
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/metrics')"]
       interval: 5s
       timeout: 3s
       retries: 10

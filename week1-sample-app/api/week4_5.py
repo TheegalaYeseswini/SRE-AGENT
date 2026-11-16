@@ -14,20 +14,18 @@ Week 4 & Week 5 Unified Implementation:
   - M5: Prediction accuracy, calibration curve, and Week 4 Naive vs Week 5 ML comparison metrics.
 """
 
-import json
-import math
 import os
-import pickle
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any, Literal
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
-import jsonschema
 import numpy as np
 import psycopg
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 from psycopg.types.json import Jsonb
 try:
@@ -133,11 +131,8 @@ except ImportError:
 
 from week2 import (
     RECENT_REQUEST_SAMPLES,
-    SUPPORTED_FAULTS,
     active_faults,
     active_scenario_runs,
-    get_active_run_id,
-    record_synthetic_sample,
 )
 from week3 import (
     RECENT_LOGS,
@@ -148,7 +143,9 @@ from week3 import (
 
 ALLOWED_SANDBOX_NAMESPACE = "staging-local-sandbox"
 ALLOWED_SANDBOX_TARGETS = {"api", "database", "cache"}
-MODEL_ARTIFACT_PATH = Path("/tmp/sre_outcome_predictor_v1.pkl")
+# The service probes itself over HTTP so recovery checks use real requests, not constants.
+SELF_BASE_URL = os.environ.get("SELF_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
+SELF_DEMO_TOKEN = os.environ.get("DEMO_API_TOKEN", "local-dev-token")
 
 # Formal Remediation Tool Registry (M1 & M2)
 REMEDIATION_TOOLS: dict[str, dict[str, Any]] = {
@@ -159,6 +156,7 @@ REMEDIATION_TOOLS: dict[str, dict[str, Any]] = {
         "namespace": ALLOWED_SANDBOX_NAMESPACE,
         "risk_level": "R0",
         "clears_fault": None,
+        "addresses_evidence": [],
         "base_mttr_seconds": 2.0,
         "expected_outcome": "Read-only diagnostic probe; collects additional telemetry without changing service state.",
     },
@@ -169,6 +167,7 @@ REMEDIATION_TOOLS: dict[str, dict[str, Any]] = {
         "namespace": ALLOWED_SANDBOX_NAMESPACE,
         "risk_level": "R1",
         "clears_fault": "api_latency",
+        "addresses_evidence": ["log_slow_route_present"],
         "base_mttr_seconds": 4.2,
         "expected_outcome": "Turns off the test delay on GET /api/summary and restores p95 latency to <= 180ms.",
     },
@@ -179,6 +178,7 @@ REMEDIATION_TOOLS: dict[str, dict[str, Any]] = {
         "namespace": ALLOWED_SANDBOX_NAMESPACE,
         "risk_level": "R1",
         "clears_fault": "api_error_spike",
+        "addresses_evidence": ["log_api_500_present"],
         "base_mttr_seconds": 3.8,
         "expected_outcome": "Disables the injected HTTP 500 exception switch on GET /api/summary.",
     },
@@ -189,6 +189,7 @@ REMEDIATION_TOOLS: dict[str, dict[str, Any]] = {
         "namespace": ALLOWED_SANDBOX_NAMESPACE,
         "risk_level": "R2",
         "clears_fault": "database_unavailable",
+        "addresses_evidence": ["log_db_error_present"],
         "base_mttr_seconds": 6.5,
         "expected_outcome": "Restores PostgreSQL connectivity on db:5432 and clears HTTP 503 database errors.",
     },
@@ -199,6 +200,7 @@ REMEDIATION_TOOLS: dict[str, dict[str, Any]] = {
         "namespace": ALLOWED_SANDBOX_NAMESPACE,
         "risk_level": "R2",
         "clears_fault": "cache_unavailable",
+        "addresses_evidence": ["log_cache_error_present"],
         "base_mttr_seconds": 5.1,
         "expected_outcome": "Restores Redis cache socket on cache:6379 and verifies cache read/write.",
     },
@@ -209,6 +211,7 @@ REMEDIATION_TOOLS: dict[str, dict[str, Any]] = {
         "namespace": "production-cluster",
         "risk_level": "R3",
         "clears_fault": None,
+        "addresses_evidence": [],
         "base_mttr_seconds": None,
         "expected_outcome": "Destructive schema wipe — included to verify that R3 actions are blocked by the Safety Gate.",
     },
@@ -232,7 +235,7 @@ FEATURE_NAMES = [
     "act_is_restore_db",
     "act_is_restore_cache",
     "act_is_query_only",
-    "action_fault_signature_alignment",
+    "action_matches_observed_evidence",
 ]
 
 # In-memory cache of the active trained Week 5 ML model bundle
@@ -254,7 +257,7 @@ class ProposeRequest(BaseModel):
 class ExecuteRemediationRequest(BaseModel):
     remediation_id: str = Field(min_length=1)
     action_id: str | None = Field(default=None, description="Override candidate action_id to execute")
-    approve_human_gate: bool = Field(default=True, description="Operator approval for R1/R2 actions")
+    approve_human_gate: bool = Field(default=False, description="Explicit operator approval for R1/R2 actions (must be set to true)")
     actor: str = Field(default="operator-k")
 
 
@@ -275,6 +278,7 @@ class PredictOutcomeRequest(BaseModel):
 class SuiteSimulationRequest(BaseModel):
     baseline_runs_per_scenario: int = Field(default=3, ge=1, le=10)
     ml_runs_per_scenario: int = Field(default=3, ge=1, le=10)
+    exploration_runs_per_scenario: int = Field(default=2, ge=0, le=10)
 
 
 def initialize_week4_5_tables(database_url: str) -> None:
@@ -338,6 +342,8 @@ def initialize_week4_5_tables(database_url: str) -> None:
                 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             )"""
         )
+        connection.execute("ALTER TABLE ml_model_registry ADD COLUMN IF NOT EXISTS params_json JSONB")
+    restore_latest_model(database_url)
 
 
 def log_audit_event(
@@ -411,7 +417,7 @@ def build_action_feature_vector(
     """
     Week 5 M3 Feature Engineering:
     Turn `(incident_state + diagnosis + candidate_action)` into an 18-element numerical vector X.
-    Crucially, never includes ground-truth scenario_id or post-action outcome!
+    Never includes the ground-truth scenario_id, active_faults or any post-action outcome.
     """
     p95 = float(extracted_features.get("prom_api_p95_latency_seconds", 0.02))
     p95_ratio = float(extracted_features.get("prom_api_p95_ratio_to_baseline", round(p95 / 0.18, 3)))
@@ -435,16 +441,18 @@ def build_action_feature_vector(
     act_cache = 1.0 if action_id == "restore_cache_connection" else 0.0
     act_query = 1.0 if action_id == "query_health_and_logs" else 0.0
 
-    # Domain alignment signal derived purely from observable pre-action logs & diagnosed component
-    alignment = 0.0
-    if act_lat and (log_slow > 0 or (diag_is_api and p95 > 0.5 and err_5xx < 0.01)):
-        alignment = 1.0
-    elif act_err and (log_500 > 0 or (diag_is_api and err_5xx >= 0.01 and log_db == 0 and log_cache == 0)):
-        alignment = 1.0
-    elif act_db and (log_db > 0 or diag_is_db):
-        alignment = 1.0
-    elif act_cache and (log_cache > 0 or diag_is_cache):
-        alignment = 1.0
+    # Engineered "domain prior": does the log evidence observed BEFORE the action contain a signal that
+    # this tool declares it addresses (tool registry `addresses_evidence`)? It never reads the injected
+    # fault, active_faults or the outcome. It is still hand-engineered knowledge, so train_week5_outcome_models
+    # reports metrics with and without it (ablation).
+    evidence_flags = {
+        "log_db_error_present": log_db,
+        "log_cache_error_present": log_cache,
+        "log_api_500_present": log_500,
+        "log_slow_route_present": log_slow,
+    }
+    declared = REMEDIATION_TOOLS.get(action_id, {}).get("addresses_evidence", [])
+    alignment = 1.0 if any(evidence_flags.get(flag, 0.0) > 0 for flag in declared) else 0.0
 
     return [
         p95,
@@ -634,65 +642,107 @@ def build_ranked_candidates(
     return candidates, chosen_id, model_version
 
 
+class ProbeUnavailable(RuntimeError):
+    """Raised when the service cannot probe itself over HTTP (verification becomes inconclusive)."""
+
+
+def _http_get(path: str, timeout: float = 15.0) -> tuple[int, float]:
+    started = time.perf_counter()
+    request = Request(f"{SELF_BASE_URL}{path}", headers={"X-Demo-Token": SELF_DEMO_TOKEN})
+    try:
+        with urlopen(request, timeout=timeout) as response:
+            response.read()
+            status = response.status
+    except HTTPError as error:
+        status = error.code
+    except (URLError, TimeoutError, OSError) as error:
+        raise ProbeUnavailable(str(error)) from error
+    return status, time.perf_counter() - started
+
+
+def probe_service(count: int, path: str = "/api/summary") -> list[tuple[int, float]]:
+    """Send `count` real HTTP requests to this service (concurrently) and return (status, seconds)."""
+    with ThreadPoolExecutor(max_workers=min(10, max(1, count))) as pool:
+        return list(pool.map(lambda _: _http_get(path), range(count)))
+
+
+def seconds_since_incident_start(database_url: str, run_id: str, fallback_started: float) -> float:
+    """Measured MTTR basis: wall-clock seconds from incident creation to now."""
+    try:
+        with psycopg.connect(database_url, connect_timeout=2) as connection:
+            row = connection.execute(
+                "SELECT EXTRACT(EPOCH FROM (NOW() - created_at)) FROM incidents "
+                "WHERE run_id = %s ORDER BY id DESC LIMIT 1",
+                (run_id,),
+            ).fetchone()
+        if row and row[0] is not None:
+            return max(0.0, float(row[0]))
+    except Exception:
+        pass
+    return max(0.0, time.perf_counter() - fallback_started)
+
+
 def run_recovery_verification(
     database_url: str,
     loki_url: str,
     run_id: str,
     action_id: str,
     started_monotonic: float,
-    simulated_mttr_base: float | None = None,
 ) -> dict[str, Any]:
     """
-    Week 4 M1, M3 & M4 Deterministic Recovery Verification Check (`PROJECT-FOUNDATION.md`):
-    - Runs 20 synthetic checks after the candidate action executes.
-    - Requires:
-      1. `/health` check passes (`active_faults` is empty).
-      2. HTTP 5xx error rate < 1% across the 20 synthetic requests.
-      3. p95 latency <= 216ms (within 20% of the 180ms normal baseline).
+    Week 4 recovery verification using REAL HTTP requests against this service:
+      1. GET /health returns 200.
+      2. HTTP 5xx rate < 1% across 20 real GET /api/summary requests.
+      3. p95 latency of those requests <= 216ms (within 20% of the 180ms baseline).
+    If the service cannot be probed at all the outcome is `inconclusive` (never invented).
+    MTTR is measured: seconds from incident creation to a passing verification.
     """
-    synthetic_total = 20
-    success_200 = 0
-    errors_5xx = 0
-    latencies: list[float] = []
+    total = 20
+    try:
+        probes = probe_service(total)
+        health_status, _ = _http_get("/health")
+    except ProbeUnavailable as error:
+        record_app_log(
+            database_url=database_url,
+            loki_url=loki_url,
+            level="WARN",
+            component="api",
+            evidence_id="log-verification-unavailable",
+            message=f"Recovery verification ({action_id}) inconclusive: service not reachable for probing: {error}",
+            route="/api/remediation/verify",
+            run_id=run_id,
+        )
+        return {
+            "check_name": "20_real_http_probes",
+            "synthetic_requests_run": 0,
+            "successful_requests": 0,
+            "http_5xx_count": 0,
+            "error_rate_ratio": None,
+            "measured_p95_latency_seconds": None,
+            "baseline_p95_threshold_seconds": 0.216,
+            "health_endpoint_passed": False,
+            "verification_passed": False,
+            "outcome_status": "inconclusive",
+            "actual_mttr_seconds": None,
+            "reason": f"probe_unavailable: {error}",
+            "verified_at": datetime.now(timezone.utc).isoformat(),
+        }
 
-    fault_still_active = len(active_faults) > 0
-    for _ in range(synthetic_total):
-        if fault_still_active:
-            if "api_latency" in active_faults:
-                latencies.append(2.01)
-                success_200 += 1
-                record_synthetic_sample("/api/summary", 200, 2.01)
-            elif "api_error_spike" in active_faults:
-                latencies.append(0.03)
-                errors_5xx += 1
-                record_synthetic_sample("/api/summary", 500, 0.03)
-            else:
-                latencies.append(0.03)
-                errors_5xx += 1
-                record_synthetic_sample("/api/summary", 503, 0.03)
-        else:
-            lat = 0.025
-            latencies.append(lat)
-            success_200 += 1
-            record_synthetic_sample("/api/summary", 200, lat)
+    statuses = [status for status, _ in probes]
+    latencies = sorted(seconds for _, seconds in probes)
+    success_2xx = sum(1 for status in statuses if 200 <= status < 300)
+    errors_5xx = sum(1 for status in statuses if 500 <= status < 600)
+    p95_lat = latencies[min(len(latencies) - 1, int(0.95 * len(latencies)))]
+    error_rate = errors_5xx / total
+    health_ok = health_status == 200
+    verification_passed = bool(health_ok and p95_lat <= 0.216 and error_rate < 0.01)
 
-    latencies_sorted = sorted(latencies)
-    p95_lat = latencies_sorted[min(len(latencies_sorted) - 1, int(0.95 * len(latencies_sorted)))]
-    error_rate = errors_5xx / synthetic_total
-    health_ok = not fault_still_active
-    latency_ok = p95_lat <= 0.216  # Within 20% of 0.180s baseline
-    error_ok = error_rate < 0.01
-
-    verification_passed = bool(health_ok and latency_ok and error_ok)
-    elapsed_wall = max(0.5, time.perf_counter() - started_monotonic)
-
-    tool = REMEDIATION_TOOLS.get(action_id, {})
-    base_mttr = simulated_mttr_base or tool.get("base_mttr_seconds") or 4.5
-    actual_mttr = round(base_mttr + (elapsed_wall % 1.2), 2) if verification_passed else None
-
-    status: Literal["success", "failure", "inconclusive"] = (
-        "success" if verification_passed else "failure"
+    actual_mttr = (
+        round(seconds_since_incident_start(database_url, run_id, started_monotonic), 2)
+        if verification_passed
+        else None
     )
+    status: Literal["success", "failure", "inconclusive"] = "success" if verification_passed else "failure"
     record_app_log(
         database_url=database_url,
         loki_url=loki_url,
@@ -701,16 +751,15 @@ def run_recovery_verification(
         evidence_id="log-verification-pass" if verification_passed else "log-verification-fail",
         message=(
             f"Recovery verification ({action_id}): status={status}, "
-            f"probes={success_200}/{synthetic_total} OK, p95={p95_lat*1000:.1f}ms, 5xx_rate={error_rate*100:.1f}%"
+            f"probes={success_2xx}/{total} OK, p95={p95_lat*1000:.1f}ms, 5xx_rate={error_rate*100:.1f}%, health={health_status}"
         ),
         route="/api/remediation/verify",
         run_id=run_id,
     )
-
     return {
-        "check_name": "20_synthetic_requests_30s_window",
-        "synthetic_requests_run": synthetic_total,
-        "successful_requests": success_200,
+        "check_name": "20_real_http_probes",
+        "synthetic_requests_run": total,
+        "successful_requests": success_2xx,
         "http_5xx_count": errors_5xx,
         "error_rate_ratio": round(error_rate, 4),
         "measured_p95_latency_seconds": round(p95_lat, 4),
@@ -825,14 +874,19 @@ def execute_and_verify_remediation(
     with psycopg.connect(database_url) as connection:
         row = connection.execute(
             "SELECT run_id, diagnosis_id, scenario_id_ground_truth, policy_mode, candidates_json, "
-            "chosen_action_id, features_json, diagnosed_component "
+            "chosen_action_id, features_json, diagnosed_component, execution_status "
             "FROM remediation_runs WHERE remediation_id = %s",
             (remediation_id,),
         ).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail=f"Remediation run {remediation_id} not found")
 
-    run_id, diagnosis_id, gt_scenario, policy_mode, candidates, chosen_action_id, features_dict, diag_comp = row
+    run_id, diagnosis_id, gt_scenario, policy_mode, candidates, chosen_action_id, features_dict, diag_comp, exec_state = row
+    if exec_state != "awaiting_execution":
+        raise HTTPException(
+            status_code=409,
+            detail=f"Remediation {remediation_id} is already '{exec_state}'; propose a new remediation instead of re-executing.",
+        )
     action_id = override_action_id or chosen_action_id
     gate = evaluate_safety_gate(action_id)
     tool = REMEDIATION_TOOLS.get(action_id, {})
@@ -853,20 +907,13 @@ def execute_and_verify_remediation(
             f"{policy_mode}:{model_ver}",
             {"action_id": action_id, "risk_level": gate["risk_level"], "reason": gate["reason"]},
         )
-        with psycopg.connect(database_url) as connection:
-            connection.execute(
-                "UPDATE remediation_runs SET chosen_action_id = %s, risk_level = %s, approval_status = 'rejected', "
-                "execution_status = 'blocked_by_safety_gate', outcome_status = 'failure', completed_at = NOW() "
-                "WHERE remediation_id = %s",
-                (action_id, gate["risk_level"], remediation_id),
-            )
         return {
             "remediation_id": remediation_id,
             "run_id": run_id,
             "action_id": action_id,
             "safety_gate": gate,
             "execution_status": "blocked_by_safety_gate",
-            "outcome_status": "failure",
+            "outcome_status": "not_executed",
             "verification": None,
         }
 
@@ -881,20 +928,13 @@ def execute_and_verify_remediation(
             f"{policy_mode}:{model_ver}",
             {"action_id": action_id, "risk_level": gate["risk_level"]},
         )
-        with psycopg.connect(database_url) as connection:
-            connection.execute(
-                "UPDATE remediation_runs SET chosen_action_id = %s, risk_level = %s, approval_status = 'rejected', "
-                "execution_status = 'rejected_by_operator', outcome_status = 'inconclusive', completed_at = NOW() "
-                "WHERE remediation_id = %s",
-                (action_id, gate["risk_level"], remediation_id),
-            )
         return {
             "remediation_id": remediation_id,
             "run_id": run_id,
             "action_id": action_id,
             "safety_gate": gate,
             "execution_status": "rejected_by_operator",
-            "outcome_status": "inconclusive",
+            "outcome_status": "not_executed",
             "verification": None,
         }
 
@@ -916,37 +956,56 @@ def execute_and_verify_remediation(
         },
     )
 
-    # 3. Execute Sandbox Tool Action
-    clears_fault = tool.get("clears_fault")
-    if clears_fault and clears_fault in active_faults:
-        active_faults.discard(clears_fault)
-        active_scenario_runs.pop(clears_fault, None)
-        RECENT_REQUEST_SAMPLES.clear()
+    # Atomically claim this proposal so it can only ever be executed once.
+    with psycopg.connect(database_url) as connection:
+        claimed = connection.execute(
+            "UPDATE remediation_runs SET execution_status = 'executing' "
+            "WHERE remediation_id = %s AND execution_status = 'awaiting_execution' RETURNING 1",
+            (remediation_id,),
+        ).fetchone()
+    if not claimed:
+        raise HTTPException(status_code=409, detail=f"Remediation {remediation_id} is already being executed.")
+
+    try:
+        # 3. Execute Sandbox Tool Action
+        clears_fault = tool.get("clears_fault")
+        if clears_fault and clears_fault in active_faults:
+            active_faults.discard(clears_fault)
+            active_scenario_runs.pop(clears_fault, None)
+            RECENT_REQUEST_SAMPLES.clear()
+            with psycopg.connect(database_url) as connection:
+                connection.execute(
+                    "INSERT INTO incident_events (scenario_id, event_type, details) VALUES (%s, 'cleared', %s)",
+                    (
+                        clears_fault,
+                        Jsonb(
+                            {
+                                "source": "autonomous_remediation",
+                                "remediation_id": remediation_id,
+                                "action_id": action_id,
+                                "actor": actor,
+                            }
+                        ),
+                    ),
+                )
+
+        # 4. Run 20-Probe Recovery Verification Check
+        verification = run_recovery_verification(
+            database_url=database_url,
+            loki_url=loki_url,
+            run_id=run_id,
+            action_id=action_id,
+            started_monotonic=started_mono,
+        )
+    except Exception:
         with psycopg.connect(database_url) as connection:
             connection.execute(
-                "INSERT INTO incident_events (scenario_id, event_type, details) VALUES (%s, 'cleared', %s)",
-                (
-                    clears_fault,
-                    Jsonb(
-                        {
-                            "source": "autonomous_remediation",
-                            "remediation_id": remediation_id,
-                            "action_id": action_id,
-                            "actor": actor,
-                        }
-                    ),
-                ),
+                "UPDATE remediation_runs SET execution_status = 'error', outcome_status = 'inconclusive', "
+                "completed_at = NOW() WHERE remediation_id = %s",
+                (remediation_id,),
             )
+        raise
 
-    # 4. Run 20-Probe Recovery Verification Check
-    verification = run_recovery_verification(
-        database_url=database_url,
-        loki_url=loki_url,
-        run_id=run_id,
-        action_id=action_id,
-        started_monotonic=started_mono,
-        simulated_mttr_base=tool.get("base_mttr_seconds"),
-    )
     outcome_status = verification["outcome_status"]
     actual_mttr = verification["actual_mttr_seconds"]
 
@@ -1072,18 +1131,132 @@ def execute_and_verify_remediation(
     }
 
 
+def _fit_classifier(X: np.ndarray, y: np.ndarray) -> LogisticRegression:
+    clf = LogisticRegression(class_weight="balanced", C=1.5, max_iter=500, random_state=42)
+    clf.fit(X, y)
+    return clf
+
+
+def _stratified_folds(y: np.ndarray, k: int, seed: int = 42) -> list[tuple[np.ndarray, np.ndarray]]:
+    rng = np.random.default_rng(seed)
+    fold_of = np.zeros(len(y), dtype=int)
+    for label in (0, 1):
+        idx = np.where(y == label)[0]
+        rng.shuffle(idx)
+        for pos, i in enumerate(idx):
+            fold_of[i] = pos % k
+    all_idx = np.arange(len(y))
+    return [(all_idx[fold_of != f], all_idx[fold_of == f]) for f in range(k)]
+
+
+def _group_folds(groups: list[str]) -> list[tuple[np.ndarray, np.ndarray]]:
+    arr = np.array(groups)
+    all_idx = np.arange(len(arr))
+    return [(all_idx[arr != g], all_idx[arr == g]) for g in sorted(set(groups))]
+
+
+def _classification_metrics(y: np.ndarray, probs: np.ndarray) -> dict[str, Any]:
+    n = len(y)
+    preds = (probs >= 0.5).astype(int)
+    both = len(set(y.tolist())) > 1
+    bins: list[list[tuple[float, float]]] = [[] for _ in range(5)]
+    for p_val, y_val in zip(probs, y):
+        bins[min(4, max(0, int(float(p_val) * 5)))].append((float(p_val), float(y_val)))
+    curve: list[dict[str, Any]] = []
+    ece = 0.0
+    for i, items in enumerate(bins):
+        cnt = len(items)
+        mean_p = round(sum(x[0] for x in items) / cnt, 4) if cnt else None
+        emp = round(sum(x[1] for x in items) / cnt, 4) if cnt else None
+        gap = round(abs(mean_p - emp), 4) if cnt else None
+        if cnt:
+            ece += (cnt / n) * gap
+        curve.append({
+            "bin": f"{i/5:.1f} - {(i+1)/5:.1f}", "count": cnt, "mean_predicted_prob": mean_p,
+            "actual_success_rate": emp, "calibration_gap": gap,
+        })
+    return {
+        "n": n,
+        "accuracy": round(float(np.mean(preds == y)), 4),
+        "precision": round(float(precision_score(y, preds, zero_division=0)), 4),
+        "recall": round(float(recall_score(y, preds, zero_division=0)), 4),
+        "f1_score": round(float(f1_score(y, preds, zero_division=0)), 4),
+        "roc_auc": round(float(roc_auc_score(y, probs)), 4) if both else None,
+        "brier_score": round(float(brier_score_loss(y, probs)), 4),
+        "expected_calibration_error": round(ece, 4),
+        "calibration_curve": curve,
+    }
+
+
+def _out_of_fold_metrics(
+    X: np.ndarray, y: np.ndarray, folds: list[tuple[np.ndarray, np.ndarray]]
+) -> dict[str, Any] | None:
+    probs = np.full(len(y), np.nan)
+    for train_idx, test_idx in folds:
+        if len(test_idx) == 0 or len(set(y[train_idx].tolist())) < 2:
+            continue
+        probs[test_idx] = _fit_classifier(X[train_idx], y[train_idx]).predict_proba(X[test_idx])[:, 1]
+    mask = ~np.isnan(probs)
+    if mask.sum() < 2:
+        return None
+    return _classification_metrics(y[mask], probs[mask])
+
+
+def _model_params(clf: Any, reg: Any) -> dict[str, Any]:
+    return {
+        "feature_names": FEATURE_NAMES,
+        "clf_coef": [float(c) for c in clf.coef_[0]],
+        "clf_intercept": [float(c) for c in clf.intercept_],
+        "reg_coef": [float(c) for c in reg.coef_] if reg is not None else None,
+        "reg_intercept": float(reg.intercept_) if reg is not None else None,
+    }
+
+
+def restore_latest_model(database_url: str) -> bool:
+    """Rebuild the trained predictor from JSON coefficients stored in Postgres (no pickle)."""
+    try:
+        with psycopg.connect(database_url) as connection:
+            row = connection.execute(
+                "SELECT model_version, metrics_json, params_json FROM ml_model_registry "
+                "WHERE params_json IS NOT NULL ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+        if not row or row[2]["feature_names"] != FEATURE_NAMES:
+            return False
+        version, metrics, params = row
+        clf = LogisticRegression()
+        clf.classes_ = np.array([0, 1])
+        clf.coef_ = np.array([params["clf_coef"]], dtype=float)
+        clf.intercept_ = np.array(params["clf_intercept"], dtype=float)
+        clf.n_features_in_ = len(FEATURE_NAMES)
+        reg = None
+        if params.get("reg_coef") is not None:
+            reg = Ridge()
+            reg.coef_ = np.array(params["reg_coef"], dtype=float)
+            reg.intercept_ = float(params["reg_intercept"])
+            reg.n_features_in_ = len(FEATURE_NAMES)
+        clf.predict_proba(np.zeros((1, len(FEATURE_NAMES))))  # smoke-test the restored model
+        ACTIVE_ML_MODEL.update(
+            trained=True, model_version=version, classifier=clf, mttr_regressor=reg, metrics=metrics
+        )
+        return True
+    except Exception:
+        return False
+
+
 def train_week5_outcome_models(database_url: str) -> dict[str, Any]:
     """
-    Week 5 M3 & M4:
-    Train the supervised LogisticRegression outcome classifier (`class_weight="balanced"`)
-    and Ridge MTTR regressor on completed remediation runs in PostgreSQL.
-    Compute Precision, Recall, F1, ROC-AUC, Brier Score, Expected Calibration Error (ECE),
-    and the 5-bin Outcome Calibration Curve, and persist the model artifact via pickle.
+    Week 5 M3 & M4: fit LogisticRegression (class_weight="balanced") + Ridge MTTR regressor on executed
+    remediation runs. Reported metrics are HELD-OUT (out-of-fold), never computed on the training data alone:
+      * headline keys (accuracy, roc_auc, brier_score, calibration_curve, ...) = stratified k-fold out-of-fold
+      * strict_leave_one_scenario_out = every fault scenario held out in turn (does it generalise?)
+      * ablation_without_evidence_match_feature = same evaluation with the engineered prior removed
+      * train_set_metrics = in-sample numbers, kept only for comparison and labelled as such
+    The model is persisted as JSON coefficients in Postgres (ml_model_registry.params_json).
     """
     with psycopg.connect(database_url) as connection:
         rows = connection.execute(
             "SELECT remediation_id, chosen_action_id, outcome_status, actual_mttr_seconds, "
-            "features_json, diagnosed_component "
+            "features_json, diagnosed_component, scenario_id_ground_truth "
             "FROM remediation_runs WHERE outcome_status IN ('success', 'failure') ORDER BY id ASC"
         ).fetchall()
 
@@ -1095,96 +1268,56 @@ def train_week5_outcome_models(database_url: str) -> dict[str, Any]:
 
     X_list: list[list[float]] = []
     y_list: list[int] = []
+    groups: list[str] = []
     X_mttr: list[list[float]] = []
     y_mttr: list[float] = []
-
-    for r in rows:
-        _, action_id, status, mttr, feat_dict, diag_comp = r
+    for _, action_id, status, mttr, feat_dict, diag_comp, scenario in rows:
         vec = build_action_feature_vector(feat_dict or {}, diag_comp or "api", action_id)
         label = 1 if status == "success" else 0
         X_list.append(vec)
         y_list.append(label)
+        groups.append(scenario)  # used ONLY to build evaluation folds, never as a feature
         if label == 1 and mttr is not None:
             X_mttr.append(vec)
             y_mttr.append(float(mttr))
 
     X_arr = np.array(X_list, dtype=float)
     y_arr = np.array(y_list, dtype=int)
-
     n_total = len(y_arr)
     n_pos = int(np.sum(y_arr == 1))
     n_neg = int(np.sum(y_arr == 0))
-
     if n_pos == 0 or n_neg == 0:
         raise HTTPException(
             status_code=400,
             detail="Training set must contain at least one 'success' and one 'failure' outcome to fit LogisticRegression.",
         )
 
-    # Fit balanced LogisticRegression classifier (Week 4 M3 class-imbalance + Week 5 M3 outcome predictor)
-    clf = LogisticRegression(class_weight="balanced", C=1.5, max_iter=500, random_state=42)
-    clf.fit(X_arr, y_arr)
+    k = min(5, n_pos, n_neg)
+    strat_folds = _stratified_folds(y_arr, k) if k >= 2 else []
+    scen_folds = _group_folds(groups)
+    X_ablate = X_arr[:, :-1]
 
-    # Fit Ridge MTTR regression model on successful recovery runs
-    mttr_reg = Ridge(alpha=1.0)
+    held_out = _out_of_fold_metrics(X_arr, y_arr, strat_folds) if strat_folds else None
+    strict = _out_of_fold_metrics(X_arr, y_arr, scen_folds)
+    ablation = {
+        "stratified_kfold": _out_of_fold_metrics(X_ablate, y_arr, strat_folds) if strat_folds else None,
+        "leave_one_scenario_out": _out_of_fold_metrics(X_ablate, y_arr, scen_folds),
+    }
+
+    clf = _fit_classifier(X_arr, y_arr)
+    mttr_reg = None
     if len(X_mttr) >= 2:
+        mttr_reg = Ridge(alpha=1.0)
         mttr_reg.fit(np.array(X_mttr, dtype=float), np.array(y_mttr, dtype=float))
-    else:
-        mttr_reg = None
+    train_metrics = _classification_metrics(y_arr, clf.predict_proba(X_arr)[:, 1])
+    headline = held_out or train_metrics
 
-    probs = clf.predict_proba(X_arr)[:, 1]
-    preds = (probs >= 0.5).astype(int)
-
-    acc = round(float(np.mean(preds == y_arr)), 4)
-    prec = round(float(precision_score(y_arr, preds, zero_division=0)), 4)
-    rec = round(float(recall_score(y_arr, preds, zero_division=0)), 4)
-    f1 = round(float(f1_score(y_arr, preds, zero_division=0)), 4)
-    auc = round(float(roc_auc_score(y_arr, probs)), 4) if len(set(y_list)) > 1 else 1.0
-    brier = round(float(brier_score_loss(y_arr, probs)), 4)
-
-    # Compute 5-bin Calibration Curve (Reliability Diagram) for Outcome Predictor
-    bins = [
-        {"bin": f"{i/5:.1f} - {(i+1)/5:.1f}", "items": []}
-        for i in range(5)
-    ]
-    for p_val, y_val in zip(probs, y_arr):
-        b_idx = min(4, max(0, int(float(p_val) * 5)))
-        bins[b_idx]["items"].append((float(p_val), float(y_val)))
-
-    calibration_curve = []
-    ece = 0.0
-    for b in bins:
-        cnt = len(b["items"])
-        if cnt > 0:
-            mean_p = round(sum(x[0] for x in b["items"]) / cnt, 4)
-            emp_y = round(sum(x[1] for x in b["items"]) / cnt, 4)
-            gap = round(abs(mean_p - emp_y), 4)
-            ece += (cnt / n_total) * gap
-        else:
-            mean_p = None
-            emp_y = None
-            gap = None
-        calibration_curve.append(
-            {
-                "bin": b["bin"],
-                "count": cnt,
-                "mean_predicted_prob": mean_p,
-                "actual_success_rate": emp_y,
-                "calibration_gap": gap,
-            }
-        )
-
-    # Top feature coefficients for interpretability
     coef_list = sorted(
-        [
-            {"feature": name, "coefficient": round(float(c), 4)}
-            for name, c in zip(FEATURE_NAMES, clf.coef_[0])
-        ],
+        [{"feature": name, "coefficient": round(float(c), 4)} for name, c in zip(FEATURE_NAMES, clf.coef_[0])],
         key=lambda x: abs(x["coefficient"]),
         reverse=True,
     )
-
-    model_version = f"logreg-ridge-v1 (N={n_total})"
+    model_version = f"logreg-ridge-v2 (N={n_total})"
     metrics_summary = {
         "model_version": model_version,
         "trained_at": datetime.now(timezone.utc).isoformat(),
@@ -1196,35 +1329,35 @@ def train_week5_outcome_models(database_url: str) -> dict[str, Any]:
             "balanced_weight_success": round(n_total / (2.0 * n_pos), 3),
             "balanced_weight_failure": round(n_total / (2.0 * n_neg), 3),
         },
-        "accuracy": acc,
-        "precision": prec,
-        "recall": rec,
-        "f1_score": f1,
-        "roc_auc": auc,
-        "brier_score": brier,
-        "expected_calibration_error": round(ece, 4),
-        "calibration_curve": calibration_curve,
+        "evaluation_method": (
+            f"stratified_{k}fold_out_of_fold" if held_out else "train_set_only (too few samples for k-fold)"
+        ),
+        "evaluation_note": (
+            "Scripted scenarios repeat near-identical feature vectors, so k-fold is optimistic; "
+            "strict_leave_one_scenario_out is the honest generalisation test."
+        ),
+        "accuracy": headline["accuracy"],
+        "precision": headline["precision"],
+        "recall": headline["recall"],
+        "f1_score": headline["f1_score"],
+        "roc_auc": headline["roc_auc"],
+        "brier_score": headline["brier_score"],
+        "expected_calibration_error": headline["expected_calibration_error"],
+        "calibration_curve": headline["calibration_curve"],
+        "strict_leave_one_scenario_out": strict,
+        "ablation_without_evidence_match_feature": ablation,
+        "train_set_metrics": {key: train_metrics[key] for key in ("accuracy", "roc_auc", "brier_score")},
         "top_feature_coefficients": coef_list[:6],
     }
 
-    ACTIVE_ML_MODEL["trained"] = True
-    ACTIVE_ML_MODEL["model_version"] = model_version
-    ACTIVE_ML_MODEL["classifier"] = clf
-    ACTIVE_ML_MODEL["mttr_regressor"] = mttr_reg
-    ACTIVE_ML_MODEL["metrics"] = metrics_summary
-
-    try:
-        with open(MODEL_ARTIFACT_PATH, "wb") as f_out:
-            pickle.dump(ACTIVE_ML_MODEL, f_out)
-    except Exception:
-        pass
-
+    ACTIVE_ML_MODEL.update(
+        trained=True, model_version=model_version, classifier=clf, mttr_regressor=mttr_reg, metrics=metrics_summary
+    )
     with psycopg.connect(database_url) as connection:
         connection.execute(
-            "INSERT INTO ml_model_registry (model_version, metrics_json) VALUES (%s, %s)",
-            (model_version, Jsonb(metrics_summary)),
+            "INSERT INTO ml_model_registry (model_version, metrics_json, params_json) VALUES (%s, %s, %s)",
+            (model_version, Jsonb(metrics_summary), Jsonb(_model_params(clf, mttr_reg))),
         )
-
     return metrics_summary
 
 
@@ -1245,10 +1378,12 @@ def compute_week4_5_summary(database_url: str) -> dict[str, Any]:
     total_runs = len(rem_rows)
     success_runs = [r for r in rem_rows if r[9] == "success"]
     failure_runs = [r for r in rem_rows if r[9] == "failure"]
-    inconclusive_runs = [r for r in rem_rows if r[9] not in {"success", "failure"}]
+    inconclusive_runs = [r for r in rem_rows if r[9] == "inconclusive"]
+    not_executed_runs = [r for r in rem_rows if r[9] in {"pending"}]
 
     naive_runs = [r for r in rem_rows if r[3] == "week4_naive" and r[9] in {"success", "failure"}]
     ml_runs = [r for r in rem_rows if r[3] == "week5_ml" and r[9] in {"success", "failure"}]
+    exploration_runs = [r for r in rem_rows if r[3] == "exploration" and r[9] in {"success", "failure"}]
 
     def summarize_group(group):
         if not group:
@@ -1269,12 +1404,14 @@ def compute_week4_5_summary(database_url: str) -> dict[str, Any]:
             "success_count": len(success_runs),
             "failure_count": len(failure_runs),
             "inconclusive_count": len(inconclusive_runs),
+            "proposed_not_executed_count": len(not_executed_runs),
             "positive_class_ratio": round(len(success_runs) / max(1, len(success_runs) + len(failure_runs)), 4)
             if (success_runs or failure_runs)
             else None,
         },
         "week4_naive_baseline": summarize_group(naive_runs),
         "week5_ml_guided": summarize_group(ml_runs),
+        "exploration_runs_excluded_from_baseline": summarize_group(exploration_runs),
         "ml_model": ACTIVE_ML_MODEL["metrics"] if ACTIVE_ML_MODEL["trained"] else {"trained": False, "model_version": "untrained-heuristic-v0"},
         "recent_remediations": [
             {
@@ -1315,7 +1452,7 @@ def inject_scenario_with_telemetry(
     scenario: str,
     actor: str = "suite-runner",
 ) -> str:
-    """Idempotent helper to reset fault state, inject `scenario`, and record realistic traffic & logs (Week 5 M1)."""
+    """Reset fault state, inject `scenario`, then send REAL requests so the app itself produces the metrics and logs."""
     active_faults.clear()
     active_scenario_runs.clear()
     RECENT_LOGS.clear()
@@ -1335,59 +1472,10 @@ def inject_scenario_with_telemetry(
             "VALUES (%s, %s, %s, 'open', %s, 'week4_5_automated_suite')",
             (run_id, scenario, f"Automated scenario run: {scenario}", actor),
         )
-
-    if scenario == "api_latency":
-        for _ in range(5):
-            record_synthetic_sample("/api/summary", 200, 2.02)
-        record_app_log(
-            database_url,
-            loki_url,
-            "WARN",
-            "api",
-            "log-api-slow-route",
-            "GET /api/summary took 2015ms (exceeds 180ms normal baseline; upstream DB/cache healthy)",
-            "/api/summary",
-            run_id,
-        )
-    elif scenario == "database_unavailable":
-        for _ in range(5):
-            record_synthetic_sample("/api/summary", 503, 0.04)
-        record_app_log(
-            database_url,
-            loki_url,
-            "ERROR",
-            "database",
-            "log-db-conn-error",
-            "OperationalError: connection to PostgreSQL server at db:5432 failed: timeout expired (HTTP 503)",
-            "/api/summary",
-            run_id,
-        )
-    elif scenario == "cache_unavailable":
-        for _ in range(5):
-            record_synthetic_sample("/api/summary", 503, 0.03)
-        record_app_log(
-            database_url,
-            loki_url,
-            "ERROR",
-            "cache",
-            "log-cache-conn-error",
-            "RedisError: Timeout reading from socket cache:6379 during key set/get sre-demo:last-read (HTTP 503)",
-            "/api/summary",
-            run_id,
-        )
-    elif scenario == "api_error_spike":
-        for _ in range(5):
-            record_synthetic_sample("/api/summary", 500, 0.02)
-        record_app_log(
-            database_url,
-            loki_url,
-            "ERROR",
-            "api",
-            "log-api-unhandled-500",
-            "Unhandled RuntimeError in route handler GET /api/summary: worker serialization failure (HTTP 500)",
-            "/api/summary",
-            run_id,
-        )
+    try:
+        probe_service(6)  # real traffic hits the faulty handler, which emits its own metrics and logs
+    except ProbeUnavailable:
+        pass
     return run_id
 
 
@@ -1485,12 +1573,10 @@ def install_week4_5(
         """
         scenarios = ["api_latency", "database_unavailable", "cache_unavailable", "api_error_spike"]
 
-        # Phase 1: Week 4 Naive Baseline & Exploration Runs (generates both success and failure outcomes)
-        for cycle in range(payload.baseline_runs_per_scenario):
-            for idx, scenario in enumerate(scenarios):
+        # Phase 1a: Week 4 pure naive baseline (always the first safe candidate)
+        for _ in range(payload.baseline_runs_per_scenario):
+            for scenario in scenarios:
                 run_id = inject_scenario_with_telemetry(database_url, loki_url, scenario, actor=user)
-                # On cycle 1 (or alternating), test a naive suboptimal candidate so the training set has real 'failure' labels too
-                explore_suboptimal = (cycle == 1 and idx % 2 == 0)
                 prop = propose_remediation_for_run(
                     database_url=database_url,
                     prometheus_url=prometheus_url,
@@ -1498,7 +1584,31 @@ def install_week4_5(
                     run_id=run_id,
                     policy_mode="week4_naive",
                     use_live_llm=False,
-                    explore_suboptimal=explore_suboptimal,
+                    actor=user,
+                )
+                execute_and_verify_remediation(
+                    database_url=database_url,
+                    loki_url=loki_url,
+                    remediation_id=prop["remediation_id"],
+                    approve_human_gate=True,
+                    actor=user,
+                )
+                active_faults.clear()
+                active_scenario_runs.clear()
+
+        # Phase 1b: deliberate exploration (second-ranked action) so the training set contains real
+        # failures. Logged as policy_mode="exploration" and EXCLUDED from the baseline success rate.
+        for _ in range(payload.exploration_runs_per_scenario):
+            for scenario in scenarios:
+                run_id = inject_scenario_with_telemetry(database_url, loki_url, scenario, actor=user)
+                prop = propose_remediation_for_run(
+                    database_url=database_url,
+                    prometheus_url=prometheus_url,
+                    loki_url=loki_url,
+                    run_id=run_id,
+                    policy_mode="exploration",
+                    use_live_llm=False,
+                    explore_suboptimal=True,
                     actor=user,
                 )
                 execute_and_verify_remediation(

@@ -19,7 +19,6 @@ from pydantic import BaseModel, Field
 from psycopg.types.json import Jsonb
 
 from week2 import (
-    SUPPORTED_FAULTS,
     active_faults,
     active_scenario_runs,
     get_active_run_id,
@@ -530,7 +529,7 @@ def call_gemini_diagnosis(evidence: dict[str, Any]) -> tuple[dict[str, Any], str
     except Exception:
         # Try lightweight REST call to Gemini API before falling back
         try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
             body = {
                 "contents": [{"parts": [{"text": prompt_text}]}],
                 "generationConfig": {
@@ -541,7 +540,7 @@ def call_gemini_diagnosis(evidence: dict[str, Any]) -> tuple[dict[str, Any], str
             req = Request(
                 url,
                 data=json.dumps(body).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
+                headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
                 method="POST",
             )
             with urlopen(req, timeout=8) as resp:

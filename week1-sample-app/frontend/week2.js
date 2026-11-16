@@ -193,7 +193,7 @@
   async function executeCandidateAction(remediationId, actionId) {
     setPipelineStage("verify");
     const verSummary = document.querySelector("#verification-summary");
-    verSummary.textContent = `Executing ${actionId} through R0–R3 Safety Gate and running 20 synthetic verification checks…`;
+    verSummary.textContent = `Executing ${actionId} through R0–R3 Safety Gate and running 20 real HTTP verification probes…`;
     try {
       const response = await fetch(`${api}/api/remediation/execute`, {
         method: "POST",
@@ -247,7 +247,7 @@
 
       setPipelineStage("verify");
       statusEl.textContent =
-        `Completed Week 4 + Week 5 Suite! Model ${data.model_metrics.model_version} trained (ROC-AUC: ${data.model_metrics.roc_auc}, Brier: ${data.model_metrics.brier_score}). Compare Week 4 Naive vs Week 5 ML below!`;
+        `Completed Week 4 + Week 5 Suite! Model ${data.model_metrics.model_version} trained (held-out ROC-AUC: ${data.model_metrics.roc_auc ?? "n/a"}, Brier: ${data.model_metrics.brier_score}). Compare Week 4 Naive vs Week 5 ML below!`;
       await refreshWeek45Evaluation();
       await refreshWeek3Evaluation();
       await refreshTimeline();
@@ -295,7 +295,7 @@
         document.querySelector("#active-model-sub").textContent =
           `Trained on N=${ml.sample_count} labeled remediation runs (LogisticRegression + Ridge)`;
         document.querySelector("#ml-auc-brier").textContent =
-          `AUC: ${ml.roc_auc.toFixed(3)} · Brier: ${ml.brier_score.toFixed(4)}`;
+          `AUC (held-out): ${ml.roc_auc == null ? "n/a" : ml.roc_auc.toFixed(3)} · Brier: ${ml.brier_score.toFixed(4)}`;
         document.querySelector("#ml-prf").textContent =
           `Precision: ${(ml.precision*100).toFixed(1)}% · Recall: ${(ml.recall*100).toFixed(1)}% · ECE: ${ml.expected_calibration_error.toFixed(4)}`;
 
