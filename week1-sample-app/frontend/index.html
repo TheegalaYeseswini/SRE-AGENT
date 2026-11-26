@@ -157,14 +157,24 @@
   <body>
     <header>
       <div>
-        <h1>Outcome-Calibrated Autonomous AI SRE Agent (Weeks 1–5)</h1>
-        <div class="muted">Week 1–2 Infra &amp; Prometheus · Week 3 Loki &amp; Gemini Diagnosis · Week 4 Remediation Tools, R0–R3 Safety Gate &amp; Auto-Verify · Week 5 ML Outcome Predictor</div>
+        <h1>Outcome-Calibrated Autonomous AI SRE Agent (Weeks 1–7)</h1>
+        <div class="muted">Week 1–2 Infra &amp; Prometheus · Week 3 Loki &amp; Gemini Diagnosis · Week 4 Remediation Tools &amp; Safety Gate · Week 5 Predictor · Week 6 Experience UCB · Week 7 Evaluation</div>
       </div>
       <div class="btn-group">
         <button id="refresh">1. Check Service</button>
         <button id="run-diagnosis" class="accent">2. Run AI Diagnosis (Wk 3)</button>
-        <button id="propose-remediation" class="orange">3. Propose Fixes + ML Predictions (Wk 4–5)</button>
-        <button id="run-week4-5-suite" class="purple">Run Complete Week 4+5 Training &amp; Baseline Suite (25 Runs)</button>
+        <label for="policy-mode">Action policy</label>
+        <select id="policy-mode">
+          <option value="week5_ml">Week 5 · ML predictor</option>
+          <option value="week4_naive">Week 4 · Rule-based</option>
+          <option value="week6_ucb">Week 6 · Experience UCB</option>
+          <option value="week7_llm_only">Week 7 · Gemini action choice</option>
+        </select>
+        <button id="propose-remediation" class="orange">3. Propose Fixes</button>
+        <button id="run-week4-5-suite" class="purple">Run Week 4+5 Baseline &amp; Training Suite</button>
+        <label for="week67-run-count">Week 6–7 repeats / scenario</label>
+        <select id="week67-run-count"><option value="1">1 · smoke</option><option value="3">3 · 48 runs</option><option value="4">4 · 64 runs</option></select>
+        <button id="run-week67-suite" class="purple">Run Week 6–7 comparison</button>
       </div>
     </header>
 
@@ -364,6 +374,23 @@
         <pre id="feature-vector">No diagnosis run yet.</pre>
       </section>
     </div>
+
+    <!-- Week 6–7: experience policy and honest evaluation -->
+    <section>
+      <h2>Week 6–7: Experience Learning &amp; Evaluation</h2>
+      <p class="muted">Week 6 uses UCB1 over completed outcomes for the diagnosed component. Only actions allowed by the existing safety gate can be selected; R1/R2 still require operator approval. Week 7 reports sample counts, uncertainty, scenario breakdowns, and estimated regret.</p>
+      <button id="refresh-week67">Refresh Week 6–7 results</button>
+      <p id="wk67-status" class="muted">Loading evaluation…</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Policy</th><th>Runs</th><th>Success rate (95% CI)</th><th>Mean successful MTTR</th></tr></thead>
+          <tbody id="wk67-policy-table"><tr><td colspan="4" class="muted">No completed runs yet.</td></tr></tbody>
+        </table>
+      </div>
+      <p><strong>Week 6 estimated cumulative decision regret:</strong> <span id="wk6-regret">—</span></p>
+      <p class="muted">This regret is estimated from prior observed action success rates, not a counterfactual outcome. Use repeated, balanced runs before making a performance claim.</p>
+      <pre id="wk7-holdout">Held-out evaluation is not available yet.</pre>
+    </section>
 
     <!-- Row 6: Readable Incident Timeline & Structured Application Logs -->
     <div class="grid-2">

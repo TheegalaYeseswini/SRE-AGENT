@@ -174,7 +174,7 @@
       const response = await fetch(`${api}/api/remediation/propose`, {
         method: "POST",
         headers,
-        body: JSON.stringify({ policy_mode: "week5_ml", use_live_llm: true }),
+        body: JSON.stringify({ policy_mode: document.querySelector("#policy-mode").value, use_live_llm: true }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || response.statusText);
@@ -182,8 +182,9 @@
       renderDiagnosisCard(data.diagnosis, data.model_version, data.extracted_features);
       renderCandidatesTable(data.remediation_id, data.candidates, data.recommended_action.action_id);
       document.querySelector("#fault-status").textContent =
-        `Proposed 4 candidates (remediation_id: ${data.remediation_id}). Top ML recommendation: ${data.recommended_action.action_id} (${(data.recommended_action.predicted_success_probability * 100).toFixed(1)}% predicted success). Click “Approve & Execute” below!`;
+        `Proposed 4 candidates using ${data.policy_mode} (remediation_id: ${data.remediation_id}). Recommendation: ${data.recommended_action.action_id} (${(data.recommended_action.predicted_success_probability * 100).toFixed(1)}% predicted success). Click “Approve & Execute” below!`;
       await refreshWeek45Evaluation();
+      await refreshWeek67Evaluation();
       await refreshTimeline();
     } catch (error) {
       document.querySelector("#fault-status").textContent = `Proposal failed: ${error.message}`;
@@ -225,6 +226,7 @@
       }
       await checkService();
       await refreshWeek45Evaluation();
+      await refreshWeek67Evaluation();
       await refreshWeek3Evaluation();
       await refreshTimeline();
     } catch (error) {
@@ -235,7 +237,7 @@
   async function runWeek45Suite() {
     const statusEl = document.querySelector("#fault-status");
     statusEl.textContent =
-      "Running 25-incident Week 4 ('Before' Baseline + R3 Safety Gate check) & Week 5 (Train LogisticRegression + Ridge & run 'After' ML-Guided Policy)…";
+      "Running Week 4 baseline, safe-gate check, exploration records, and Week 5 model training/comparison. This creates 33 local scenario runs with the default settings…";
     try {
       const response = await fetch(`${api}/api/evaluation/run-week4-5-suite`, {
         method: "POST",
@@ -249,12 +251,36 @@
       statusEl.textContent =
         `Completed Week 4 + Week 5 Suite! Model ${data.model_metrics.model_version} trained (held-out ROC-AUC: ${data.model_metrics.roc_auc ?? "n/a"}, Brier: ${data.model_metrics.brier_score}). Compare Week 4 Naive vs Week 5 ML below!`;
       await refreshWeek45Evaluation();
+      await refreshWeek67Evaluation();
       await refreshWeek3Evaluation();
       await refreshTimeline();
       await refreshLogs();
       await checkService();
     } catch (error) {
       statusEl.textContent = `Suite failed: ${error.message}`;
+    }
+  }
+
+  async function runWeek67Suite() {
+    const statusEl = document.querySelector("#fault-status");
+    const repeats = Number(document.querySelector("#week67-run-count").value);
+    statusEl.textContent = `Running ${repeats * 16} balanced local comparison runs. This makes real HTTP verification requests and uses Gemini for Week 7 action selection…`;
+    try {
+      const response = await fetch(`${api}/api/evaluation/run-week6-7-suite`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ runs_per_scenario: repeats, include_llm_only: true }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || response.statusText);
+      statusEl.textContent = `Week 6–7 comparison completed: ${data.runs_executed} runs. Results refreshed below.`;
+      await refreshWeek67Evaluation();
+      await refreshWeek45Evaluation();
+      await refreshTimeline();
+      await refreshLogs();
+      await checkService();
+    } catch (error) {
+      statusEl.textContent = `Week 6–7 comparison failed: ${error.message}`;
     }
   }
 
@@ -359,6 +385,43 @@
     }
   }
 
+  async function refreshWeek67Evaluation() {
+    const status = document.querySelector("#wk67-status");
+    try {
+      const response = await fetch(`${api}/api/evaluation/week6-7`, { headers });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || response.statusText);
+      const labels = {
+        week4_naive: "Rule-based (Week 4)",
+        week5_ml: "ML-guided (Week 5)",
+        week6_ucb: "Experience UCB (Week 6)",
+        week7_llm_only: "LLM-only (Week 7)",
+      };
+      const table = document.querySelector("#wk67-policy-table");
+      table.replaceChildren();
+      Object.entries(labels).forEach(([mode, label]) => {
+        const item = data.policy_comparison[mode] || {};
+        const tr = document.createElement("tr");
+        const ci = item.count ? ` [${(item.wilson_95_ci[0] * 100).toFixed(1)}–${(item.wilson_95_ci[1] * 100).toFixed(1)}%]` : "";
+        [label, String(item.count || 0), item.success_rate == null ? "—" : `${(item.success_rate * 100).toFixed(1)}%${ci}`,
+          item.mean_success_mttr_seconds == null ? "—" : `${item.mean_success_mttr_seconds} s`].forEach((value) => {
+          const td = document.createElement("td");
+          td.textContent = value;
+          tr.appendChild(td);
+        });
+        table.appendChild(tr);
+      });
+      document.querySelector("#wk6-regret").textContent =
+        `${data.week6_estimated_regret.cumulative_estimated_regret.toFixed(4)} (estimated)`;
+      document.querySelector("#wk7-holdout").textContent = data.held_out_generalization
+        ? JSON.stringify(data.held_out_generalization, null, 2)
+        : "No held-out model evaluation is recorded yet. Run the Week 5 training suite first; Week 7 still needs a separately held-out incident variant for a generalization claim.";
+      status.textContent = `${data.sample_count} completed runs included. Exploration-only runs and inconclusive outcomes are excluded.`;
+    } catch (error) {
+      status.textContent = `Week 6–7 evaluation unavailable: ${error.message}`;
+    }
+  }
+
   async function refreshTimeline() {
     try {
       const incResp = await fetch(`${api}/api/incidents`, { headers });
@@ -412,6 +475,8 @@
   document.querySelector("#run-diagnosis").addEventListener("click", runDiagnosis);
   document.querySelector("#propose-remediation").addEventListener("click", proposeRemediation);
   document.querySelector("#run-week4-5-suite").addEventListener("click", runWeek45Suite);
+  document.querySelector("#run-week67-suite").addEventListener("click", runWeek67Suite);
+  document.querySelector("#refresh-week67").addEventListener("click", refreshWeek67Evaluation);
 
   document.querySelectorAll("[data-inject]").forEach((button) => {
     button.addEventListener("click", async () => {
@@ -447,5 +512,6 @@
   refreshLogs();
   refreshWeek3Evaluation();
   refreshWeek45Evaluation();
+  refreshWeek67Evaluation();
   window.setInterval(refreshTelemetry, 8000);
 })();

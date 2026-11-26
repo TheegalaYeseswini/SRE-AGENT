@@ -1,4 +1,4 @@
-# Week 1 sample service
+# SRE Agent sample service (Weeks 1–7)
 
 This small local stack demonstrates the request path:
 

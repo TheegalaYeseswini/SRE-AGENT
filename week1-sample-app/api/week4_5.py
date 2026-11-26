@@ -17,7 +17,6 @@ Week 4 & Week 5 Unified Implementation:
 import os
 import time
 import uuid
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any, Literal
 from urllib.error import HTTPError, URLError
@@ -250,7 +249,7 @@ ACTIVE_ML_MODEL: dict[str, Any] = {
 
 class ProposeRequest(BaseModel):
     run_id: str | None = Field(default=None)
-    policy_mode: Literal["week4_naive", "week5_ml"] = Field(default="week5_ml")
+    policy_mode: Literal["week4_naive", "week5_ml", "week6_ucb", "week7_llm_only"] = Field(default="week5_ml")
     use_live_llm: bool = Field(default=True)
 
 
@@ -279,6 +278,11 @@ class SuiteSimulationRequest(BaseModel):
     baseline_runs_per_scenario: int = Field(default=3, ge=1, le=10)
     ml_runs_per_scenario: int = Field(default=3, ge=1, le=10)
     exploration_runs_per_scenario: int = Field(default=2, ge=0, le=10)
+
+
+class Week67SuiteRequest(BaseModel):
+    runs_per_scenario: int = Field(default=1, ge=1, le=10)
+    include_llm_only: bool = True
 
 
 def initialize_week4_5_tables(database_url: str) -> None:
@@ -550,6 +554,7 @@ def build_ranked_candidates(
     extracted_features: dict[str, float],
     policy_mode: str = "week5_ml",
     explore_suboptimal: bool = False,
+    experience_history: list[dict[str, Any]] | None = None,
 ) -> tuple[list[dict[str, Any]], str, str]:
     """
     Week 4 M2 + Week 5 M2:
@@ -629,7 +634,23 @@ def build_ranked_candidates(
         if "ml_rank" not in c:
             c["ml_rank"] = 99
 
-    if explore_suboptimal and len(safe_candidates) >= 2:
+    if policy_mode == "week6_ucb":
+        from week6_7 import select_ucb_candidate
+
+        chosen_id, scores = select_ucb_candidate(candidates, experience_history or [])
+        scores_by_id = {item["action_id"]: item for item in scores}
+        for candidate in candidates:
+            item = scores_by_id.get(candidate["action_id"])
+            if item:
+                candidate["ucb_score"] = item["ucb_score"]
+                candidate["experience_count"] = item["trials"]
+                candidate["experience_success_rate"] = item["empirical_success_rate"]
+                candidate["exploration_choice"] = item["exploration"]
+    elif policy_mode == "week7_llm_only":
+        from week6_7 import select_llm_candidate
+
+        chosen_id = select_llm_candidate(candidates, diagnosis)
+    elif explore_suboptimal and len(safe_candidates) >= 2:
         # Used during training/baseline data collection so the dataset includes both successes and failures (Week 4 M3 class-imbalance requirement)
         chosen_id = safe_candidates[1]["action_id"]
     elif policy_mode == "week4_naive":
@@ -661,9 +682,18 @@ def _http_get(path: str, timeout: float = 15.0) -> tuple[int, float]:
 
 
 def probe_service(count: int, path: str = "/api/summary") -> list[tuple[int, float]]:
-    """Send `count` real HTTP requests to this service (concurrently) and return (status, seconds)."""
-    with ThreadPoolExecutor(max_workers=min(10, max(1, count))) as pool:
-        return list(pool.map(lambda _: _http_get(path), range(count)))
+    """Send paced real HTTP requests and return (status, seconds).
+
+    A burst of 10 concurrent requests overloaded the small local Compose stack,
+    making healthy responses appear slower than the recovery SLO. Serial probes
+    sample recovery without creating that artificial load.
+    """
+    probes: list[tuple[int, float]] = []
+    for index in range(count):
+        probes.append(_http_get(path))
+        if index + 1 < count:
+            time.sleep(0.1)
+    return probes
 
 
 def seconds_since_incident_start(database_url: str, run_id: str, fallback_started: float) -> float:
@@ -713,6 +743,7 @@ def run_recovery_verification(
             run_id=run_id,
         )
         return {
+            "verification_version": "recovery-v2-paced",
             "check_name": "20_real_http_probes",
             "synthetic_requests_run": 0,
             "successful_requests": 0,
@@ -757,6 +788,7 @@ def run_recovery_verification(
         run_id=run_id,
     )
     return {
+        "verification_version": "recovery-v2-paced",
         "check_name": "20_real_http_probes",
         "synthetic_requests_run": total,
         "successful_requests": success_2xx,
@@ -795,11 +827,19 @@ def propose_remediation_for_run(
     effective_run_id = diagnosis["run_id"]
     gt_scenario = diag_bundle["evaluation"]["scenario_id_ground_truth"]
 
+    experience_history = []
+    if policy_mode == "week6_ucb":
+        from week6_7 import load_action_experiences
+
+        diagnosed_component = diagnosis.get("root_cause", {}).get("component", "api").lower()
+        experience_history = load_action_experiences(database_url, diagnosed_component)
+
     candidates, chosen_action_id, model_version = build_ranked_candidates(
         diagnosis=diagnosis,
         extracted_features=extracted_features,
         policy_mode=policy_mode,
         explore_suboptimal=explore_suboptimal,
+        experience_history=experience_history,
     )
     chosen_cand = next(c for c in candidates if c["action_id"] == chosen_action_id)
     remediation_id = f"rem-{uuid.uuid4().hex[:8]}"
@@ -850,6 +890,7 @@ def propose_remediation_for_run(
         "run_id": effective_run_id,
         "policy_mode": policy_mode,
         "model_version": model_version,
+        "experience_count_for_context": len(experience_history),
         "diagnosis": diagnosis,
         "extracted_features": extracted_features,
         "candidates": candidates,
@@ -1257,7 +1298,8 @@ def train_week5_outcome_models(database_url: str) -> dict[str, Any]:
         rows = connection.execute(
             "SELECT remediation_id, chosen_action_id, outcome_status, actual_mttr_seconds, "
             "features_json, diagnosed_component, scenario_id_ground_truth "
-            "FROM remediation_runs WHERE outcome_status IN ('success', 'failure') ORDER BY id ASC"
+            "FROM remediation_runs WHERE outcome_status IN ('success', 'failure') "
+            "AND verification_json->>'verification_version' = 'recovery-v2-paced' ORDER BY id ASC"
         ).fetchall()
 
     if len(rows) < 6:
@@ -1368,7 +1410,8 @@ def compute_week4_5_summary(database_url: str) -> dict[str, Any]:
             "SELECT remediation_id, run_id, scenario_id_ground_truth, policy_mode, chosen_action_id, "
             "risk_level, approval_status, predicted_success_prob, predicted_mttr_seconds, "
             "outcome_status, actual_mttr_seconds, created_at "
-            "FROM remediation_runs ORDER BY id DESC LIMIT 100"
+            "FROM remediation_runs WHERE verification_json->>'verification_version' = 'recovery-v2-paced' "
+            "ORDER BY id DESC LIMIT 100"
         ).fetchall()
         audit_rows = connection.execute(
             "SELECT id, run_id, remediation_id, event_stage, actor, policy_version, details_json, occurred_at "
@@ -1676,4 +1719,85 @@ def install_week4_5(
             "status": "completed",
             "model_metrics": model_metrics,
             "week4_5_summary": summary,
+        }
+
+    @app.post("/api/evaluation/run-week6-7-suite")
+    @app.post("/api/v1/evaluation/run-week6-7-suite")
+    def run_week6_7_suite(
+        payload: Week67SuiteRequest = Week67SuiteRequest(),
+        user: str = Depends(verify_demo_token),
+    ):
+        """Run a balanced local comparison of Week 4, 5, 6 and optional Gemini action selection."""
+        if payload.include_llm_only and not os.environ.get("GEMINI_API_KEY", "").strip():
+            raise HTTPException(status_code=503, detail="Set GEMINI_API_KEY in the local .env before running the LLM-only baseline")
+        scenarios = ["api_latency", "database_unavailable", "cache_unavailable", "api_error_spike"]
+        policies = ["week4_naive", "week5_ml", "week6_ucb"]
+        if payload.include_llm_only:
+            policies.append("week7_llm_only")
+        results = []
+        try:
+            for repetition in range(payload.runs_per_scenario):
+                for scenario_index, scenario in enumerate(scenarios):
+                    # Rotate the order across scenario/repetition blocks to reduce simple order effects.
+                    offset = (repetition + scenario_index) % len(policies)
+                    ordered_policies = policies[offset:] + policies[:offset]
+                    for policy_mode in ordered_policies:
+                        run_id = inject_scenario_with_telemetry(database_url, loki_url, scenario, actor=user)
+                        try:
+                            proposal = propose_remediation_for_run(
+                                database_url=database_url,
+                                prometheus_url=prometheus_url,
+                                loki_url=loki_url,
+                                run_id=run_id,
+                                policy_mode=policy_mode,
+                                # Keep diagnosis method identical across action-selection baselines.
+                                use_live_llm=False,
+                                actor=user,
+                            )
+                            result = execute_and_verify_remediation(
+                                database_url=database_url,
+                                loki_url=loki_url,
+                                remediation_id=proposal["remediation_id"],
+                                approve_human_gate=True,
+                                actor=f"{user}:local-evaluation-approval",
+                            )
+                            results.append({
+                                "scenario": scenario,
+                                "policy_mode": policy_mode,
+                                "run_id": run_id,
+                                "chosen_action_id": result["action_id"],
+                                "outcome_status": result["outcome_status"],
+                                "actual_mttr_seconds": result.get("actual_mttr_seconds"),
+                            })
+                        finally:
+                            # Keep the synthetic fault isolated to this evaluation run and persist cleanup.
+                            if scenario in active_faults:
+                                active_faults.discard(scenario)
+                                active_scenario_runs.pop(scenario, None)
+                                with psycopg.connect(database_url) as connection:
+                                    connection.execute(
+                                        "INSERT INTO incident_events (scenario_id, event_type, details) VALUES (%s, 'cleared', %s)",
+                                        (scenario, Jsonb({"source": "week6_7_suite_cleanup", "run_id": run_id, "actor": user})),
+                                    )
+                                    connection.execute(
+                                        "UPDATE incidents SET status = 'resolved', resolved_at = NOW(), updated_at = NOW() WHERE run_id = %s",
+                                        (run_id,),
+                                    )
+        finally:
+            active_faults.clear()
+            active_scenario_runs.clear()
+            RECENT_REQUEST_SAMPLES.clear()
+
+        from week6_7 import compute_week6_7_summary
+
+        return {
+            "status": "completed",
+            "runs_executed": len(results),
+            "runs_per_policy": payload.runs_per_scenario * len(scenarios),
+            "results": results,
+            "evaluation": compute_week6_7_summary(
+                database_url,
+                ACTIVE_ML_MODEL["metrics"] if ACTIVE_ML_MODEL["trained"] else {},
+            ),
+            "safety_note": "Actions ran only against the local Compose fault switches and sandbox tools; the suite explicitly approved R1/R2 actions for this automated local benchmark. Never point this route at a production service.",
         }

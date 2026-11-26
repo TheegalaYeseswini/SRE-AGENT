@@ -48,7 +48,7 @@
 
 ## Honest evaluation notes (read before presenting results)
 
-- **Verification is real.** `run_recovery_verification` sends 20 real `GET /api/summary` requests and one `GET /health` to the service itself (`SELF_BASE_URL`). If the service cannot be reached the outcome is `inconclusive`, never invented. MTTR is the measured time from incident creation to a passing verification.
+- **Verification is real.** `run_recovery_verification` sends 20 paced, sequential `GET /api/summary` requests and one `GET /health` request to the service itself (`SELF_BASE_URL`). Pacing avoids overloading the local Compose stack and confusing probe load with service latency. If the service cannot be reached the outcome is `inconclusive`, never invented. MTTR is the measured time from incident creation to a passing verification.
 - **Metrics are held-out.** The headline numbers are stratified k-fold out-of-fold. `strict_leave_one_scenario_out` holds out each fault type in turn. `train_set_metrics` is in-sample and shown only for comparison.
 - **Ablation matters.** With the engineered `action_matches_observed_evidence` feature the model scores perfectly, because that feature encodes which tool addresses which log signal. Without it a linear model on this small, scripted dataset is *worse than chance*, so the ML adds little beyond that rule. Say this in your report; it is a finding, not a failure.
 - **Baseline vs ML.** The naive baseline (first safe candidate) already succeeds ~100% here because the diagnosis is reliable on scripted faults, so Week 5 shows no measurable gain on this dataset. A fair test needs wrong or ambiguous diagnoses (e.g. live Gemini on harder logs).

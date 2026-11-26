@@ -61,6 +61,7 @@ def test_verification_uses_real_probes(client):
     good = client.post("/api/remediation/execute", json={"remediation_id": rid, "approve_human_gate": True}).json()
     v = good["verification"]
     assert good["outcome_status"] == "success" and v["check_name"] == "20_real_http_probes"
+    assert v["verification_version"] == "recovery-v2-paced"
     assert v["synthetic_requests_run"] == 20 and v["successful_requests"] == 20
     assert good["actual_mttr_seconds"] is not None and good["actual_mttr_seconds"] >= 0
     assert v["measured_p95_latency_seconds"] != 0.025  # not the old hard-coded constant

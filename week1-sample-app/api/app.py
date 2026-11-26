@@ -18,9 +18,11 @@ from week3 import (
     record_app_log,
 )
 from week4_5 import (
+    ACTIVE_ML_MODEL,
     initialize_week4_5_tables,
     install_week4_5,
 )
+from week6_7 import install_week6_7
 
 DATABASE_URL = os.environ.get(
     "DATABASE_URL", "postgresql://sre:sre_local_only@localhost:5432/sre_demo"
@@ -59,6 +61,12 @@ app.add_middleware(
 install_week2(app, DATABASE_URL, DEMO_API_TOKEN, PROMETHEUS_URL)
 install_week3(app, DATABASE_URL, DEMO_API_TOKEN, PROMETHEUS_URL, LOKI_URL)
 install_week4_5(app, DATABASE_URL, DEMO_API_TOKEN, PROMETHEUS_URL, LOKI_URL)
+install_week6_7(
+    app,
+    DATABASE_URL,
+    DEMO_API_TOKEN,
+    lambda: ACTIVE_ML_MODEL["metrics"] if ACTIVE_ML_MODEL["trained"] else {},
+)
 
 
 def require_demo_auth(x_demo_token: str = Header(default="")):
