@@ -1,0 +1,35 @@
+Command host: Windows 10.0.26200, PowerShell
+Working directory: C:\Users\HP\OneDrive\Documents\GitHub\SRE-AGENT
+Branch at capture: feature/testing-aligned-build (created from origin/main @ a16e5cc, no commits yet)
+Date: 2026-11-30
+
+python --version
+Python 3.14.7
+
+python -m pytest week1-sample-app/tests --tb=short
+See baseline-pytest.txt
+Result: 2 collection errors, 0 passed, 0 failed, 0 skipped.
+Cause: ModuleNotFoundError: No module named 'psycopg'
+System pytest: 9.1.1 (requirements-dev.txt pins pytest>=8,<9; the pin was not active because dependencies were not installed).
+
+python -m ruff --version
+No module named ruff
+
+python -m mypy --version
+No module named mypy
+
+docker --version
+The term 'docker' is not recognized (Docker CLI not on PATH).
+
+where.exe pytest
+Could not find files for the given pattern(s). pytest was available only as a system Python module.
+
+node --version
+v24.21.0 (C:\Program Files\nodejs\node.exe)
+
+PostgreSQL service: not installed (no postgres Windows service).
+Redis service: not installed.
+Ollama: not on PATH.
+
+Coverage: not measured. The suite did not collect, so there is no coverage figure.
+Linters: not executed (tools absent on the system interpreter).
