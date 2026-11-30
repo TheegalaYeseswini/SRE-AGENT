@@ -1,0 +1,48 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261201034029
+Username: ADI\Adi
+RunAs User: ADI\Adi
+Configuration Name: 
+Machine: ADI (Microsoft Windows NT 10.0.26200.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -Command try { [Console]::OutputEncoding=[System.Text.Encoding]::UTF8 } catch {}
+# PowerShell/PowerShell#27899: a denied ancestor can leave $PWD unset and the
+# filesystem drive at its root. Use the process cwd without resolving it again.
+# A successful startup or a profile that changed location has already set $PWD.
+& {
+    if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') { return }
+    if ($null -ne $ExecutionContext.SessionState.PSVariable.GetValue('global:PWD')) { return }
+    $drive = $ExecutionContext.SessionState.Drive.Current
+    $cwd = [Environment]::CurrentDirectory
+    if ($drive.Provider.Name -eq 'FileSystem' -and !$drive.CurrentLocation -and
+        $drive.Root -eq [IO.Path]::GetPathRoot($cwd) -and $cwd.Length -gt $drive.Root.Length) {
+        $drive.CurrentLocation = $cwd.Substring($drive.Root.Length)
+        Microsoft.PowerShell.Utility\Set-Variable -Name PWD -Scope Global -Value $ExecutionContext.SessionState.Path.CurrentLocation -Force
+    }
+}
+New-Item -ItemType Directory -Force docs\testing\reports\2026-12-01 | Out-Null; Start-Transcript -Path docs\testing\reports\2026-12-01\quality-regression-run-006.txt; $env:PYTHONPATH = (Resolve-Path .deps).Path; & 'C:\Users\HP\AppData\Local\Programs\Python\Python312\python.exe' -m ruff check sre_agent tests; Write-Output "RUFF_EXIT=$LASTEXITCODE"; & 'C:\Users\HP\AppData\Local\Programs\Python\Python312\python.exe' -m mypy sre_agent; Write-Output "MYPY_EXIT=$LASTEXITCODE"; & 'C:\Users\HP\AppData\Local\Programs\Python\Python312\python.exe' -m bandit -q -r sre_agent; Write-Output "BANDIT_EXIT=$LASTEXITCODE"; & 'C:\Users\HP\AppData\Local\Programs\Python\Python312\python.exe' -m pytest --cov=sre_agent --cov-branch --cov-report=term-missing -q; Write-Output "FULL_PYTEST_EXIT=$LASTEXITCODE"; & 'C:\Users\HP\AppData\Local\Programs\Python\Python312\python.exe' -m pytest -m 'smoke or regression_subset' -q; Write-Output "SMOKE_PYTEST_EXIT=$LASTEXITCODE"; Stop-Transcript
+Process ID: 20712
+PSVersion: 5.1.26100.9444
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9444
+BuildVersion: 10.0.26100.9444
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is docs\testing\reports\2026-12-01\quality-regression-run-006.txt
+
+RUFF_EXIT=0
+
+MYPY_EXIT=0
+
+BANDIT_EXIT=0
+
+FULL_PYTEST_EXIT=0
+
+SMOKE_PYTEST_EXIT=0
+**********************
+Windows PowerShell transcript end
+End time: 20261201034123
+**********************

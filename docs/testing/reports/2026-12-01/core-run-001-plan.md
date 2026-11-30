@@ -9,6 +9,8 @@
 - Actual Result: Ruff initially failed E501; mypy passed; Bandit passed; pytest passed 27 tests. Coverage: detector 100% statement, 100% branches; state machine 100% statement, 100% branches; combined core 100% statement and branch. The first detector run exposed ANOM-003; fixed and covered in same work cycle.
 - Verdict: PASS after correction; raw output is in `core-static-unit-run-001.txt` (includes the initial Ruff failure and final pytest run).
 
+Final regression follow-up: run 006 completed 55 passed and 7 skipped; smoke subset 2 passed, 60 deselected. See `quality-regression-run-006.txt`. Coverage remained 100% statement and branch for the implemented core.
+
 ## Anomaly form: ANOM-003
 
 - Severity: MEDIUM

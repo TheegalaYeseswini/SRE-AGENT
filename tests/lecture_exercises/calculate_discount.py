@@ -2,6 +2,7 @@
 
 
 def calculate_discount(category: str, price: float) -> float:
+    """Apply the repository's explicit demo rates: A 20%, B 10%, C 5%."""
     discounts = {"A": 0.20, "B": 0.10, "C": 0.05}
     if category not in discounts:
         raise ValueError(f"unknown category: {category}")

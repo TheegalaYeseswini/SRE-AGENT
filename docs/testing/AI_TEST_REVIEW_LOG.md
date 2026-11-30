@@ -1,17 +1,20 @@
 # AI test review log
 
-AI proposes, engineers dispose. Human review and sign-off are required before generated tests are considered accepted.
+AI proposes, engineers dispose. Human review and sign-off are required before generated tests are accepted. The supplied lecture PDF contains no discount function or rates.
 
-| Test | Prompt pattern | Status | Rationale / traceability | Human reviewer / sign-off |
+| Test case | Prompt pattern | Status | Rationale / traceability | Human reviewer / sign-off |
 |---|---|---|---|---|
-| `test_valid_categories_and_boundary_price` | Effective structure | EDITED, pending human review | Exercises A/B/C and zero boundary. The percentages are implementation assumptions pending verification against the course slide; do not treat this as lecture-conformant yet. | BLANK / BLANK |
+| AI-001: category A, price 100 | Effective structure | EDITED, pending human review | 20% is an explicit repository exercise assumption, not a lecture-sourced rule. T-LEC-2. | BLANK / BLANK |
+| AI-002: category B, price 100 | Effective structure | EDITED, pending human review | 10% is an explicit repository exercise assumption, not a lecture-sourced rule. T-LEC-2. | BLANK / BLANK |
+| AI-003: category C, price 100 | Effective structure | EDITED, pending human review | 5% is an explicit repository exercise assumption, not a lecture-sourced rule. T-LEC-2. | BLANK / BLANK |
+| AI-004: category A, price 0 | Effective structure | EDITED, pending human review | Checks the zero-price boundary under the local rate assumption. T-LEC-2. | BLANK / BLANK |
 
 ## Counts
 
 - Kept: 0
-- Edited: 1
+- Edited: 4
 - Rejected: 0
-- Hallucinated: 0 identified so far
+- Hallucinated: 4 ungrounded exact-rate expectations identified, then edited to explicit local exercise assumptions
 - Human-reviewed: 0
-
-Traceability is partial; only the exercise implementation is covered. No AI-system evaluation was executed.
+- Prompt patterns saved: effective structure, syntax, semantic; only the effective-structure pattern has generated cases in this run.
+- AI-system/LLM diagnosis evaluation: NOT_RUN.

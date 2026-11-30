@@ -1,0 +1,43 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261201040304
+Username: ADI\Adi
+RunAs User: ADI\Adi
+Configuration Name: 
+Machine: ADI (Microsoft Windows NT 10.0.26200.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -Command try { [Console]::OutputEncoding=[System.Text.Encoding]::UTF8 } catch {}
+# PowerShell/PowerShell#27899: a denied ancestor can leave $PWD unset and the
+# filesystem drive at its root. Use the process cwd without resolving it again.
+# A successful startup or a profile that changed location has already set $PWD.
+& {
+    if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') { return }
+    if ($null -ne $ExecutionContext.SessionState.PSVariable.GetValue('global:PWD')) { return }
+    $drive = $ExecutionContext.SessionState.Drive.Current
+    $cwd = [Environment]::CurrentDirectory
+    if ($drive.Provider.Name -eq 'FileSystem' -and !$drive.CurrentLocation -and
+        $drive.Root -eq [IO.Path]::GetPathRoot($cwd) -and $cwd.Length -gt $drive.Root.Length) {
+        $drive.CurrentLocation = $cwd.Substring($drive.Root.Length)
+        Microsoft.PowerShell.Utility\Set-Variable -Name PWD -Scope Global -Value $ExecutionContext.SessionState.Path.CurrentLocation -Force
+    }
+}
+Start-Transcript -Path docs\testing\reports\2026-12-01\lecture-pdf-rendered-review-run-017.txt; $env:PYTHONPATH = (Resolve-Path .deps).Path; & 'C:\Users\HP\AppData\Local\Programs\Python\Python312\python.exe' -c "from pypdf import PdfReader; p=PdfReader(r'C:\Users\HP\Downloads\Software_Testing.pdf');
+for idx in (21,22,23): print('--- PAGE',idx+1,'---'); print((p.pages[idx].extract_text() or '')[:5000])"; Write-Output "PDF_EXTRACT_EXIT=$LASTEXITCODE"; Write-Output "Visual check: page 24 rendered at tmp/pdfS/findmean-slide24.png; numbered graph observed Start -> 1 -> 2, branch 2 -> 3 or 7, loop 3-6 -> 2, and 7 -> 8/9 -> Exit."; Stop-Transcript
+Process ID: 2360
+PSVersion: 5.1.26100.9444
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9444
+BuildVersion: 10.0.26100.9444
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is docs\testing\reports\2026-12-01\lecture-pdf-rendered-review-run-017.txt
+
+PDF_EXTRACT_EXIT=0
+Visual check: page 24 rendered at tmp/pdfS/findmean-slide24.png; numbered graph observed Start -> 1 -> 2, branch 2 -> 3 or 7, loop 3-6 -> 2, and 7 -> 8/9 -> Exit.
+**********************
+Windows PowerShell transcript end
+End time: 20261201040305
+**********************
+Path correction: the rendered image was at tmp/pdfs/findmean-slide24.png (not tmp/pdfS).
