@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/contracts/diagnosis.schema.json",
+  "title": "Diagnosis",
+  "type": "object",
+  "required": ["root_cause", "confidence", "evidence"],
+  "properties": {
+    "root_cause": {"enum": ["cpu_spike", "memory_leak_oom", "db_pool_exhaustion", "service_crash"]},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "evidence": {"type": "array", "items": {"type": "string", "minLength": 1}}
+  },
+  "additionalProperties": false
+}

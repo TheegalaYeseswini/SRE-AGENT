@@ -1,0 +1,91 @@
+name: quality-and-tests
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '17 5 * * 1'
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-test.txt
+      - run: ruff check sre_agent tests
+      - run: mypy sre_agent
+      - run: bandit -q -r sre_agent
+  unit:
+    needs: [static, frontend-static]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-test.txt
+      - run: pytest tests/unit tests/lecture_exercises --cov=sre_agent --cov-branch --cov-report=term-missing
+  integration:
+    needs: [static, frontend-static]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sre
+          POSTGRES_PASSWORD: sre_local_only
+          POSTGRES_DB: sre_demo
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sre -d sre_demo"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://sre:sre_local_only@localhost:5432/sre_demo
+      REDIS_URL: redis://localhost:6379/0
+      DEMO_API_TOKEN: local-dev-token
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-test.txt -r week1-sample-app/api/requirements.txt
+      - run: pytest week1-sample-app/tests -q
+  fast-regression:
+    needs: [static, frontend-static, unit]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-test.txt
+      - run: pytest -m 'smoke or regression_subset'
+  frontend-static:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npm run lint
+      - run: npm run typecheck
+  installation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r week1-sample-app/api/requirements.txt
+      - run: bash scripts/install_test.sh

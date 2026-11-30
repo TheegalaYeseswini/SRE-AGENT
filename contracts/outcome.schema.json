@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/contracts/outcome.schema.json",
+  "title": "Outcome",
+  "type": "object",
+  "required": ["incident_id", "actual_success", "predicted_success", "observed_at"],
+  "properties": {
+    "incident_id": {"type": "string", "minLength": 1},
+    "actual_success": {"type": "boolean"},
+    "predicted_success": {"type": "number", "minimum": 0, "maximum": 1},
+    "observed_at": {"type": "string", "format": "date-time"}
+  },
+  "additionalProperties": false
+}

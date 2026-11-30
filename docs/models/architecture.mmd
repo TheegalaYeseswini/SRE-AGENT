@@ -1,0 +1,29 @@
+flowchart TB
+  subgraph Presentation
+    UI[React dashboard]
+  end
+  subgraph API
+    REST[FastAPI routes and contract validation]
+    Auth[Approval and safety gate]
+  end
+  subgraph Application
+    Detect[Detection]
+    Diagnose[Diagnosis and fallback]
+    Predict[Prediction and calibration]
+    Verify[Execution and verification]
+  end
+  subgraph Adapters
+    Metrics[Prometheus / Loki]
+    DB[(PostgreSQL / pgvector)]
+    Redis[(Redis queue)]
+    Docker[Docker SDK executor]
+    LLM[Ollama]
+  end
+  UI --> REST --> Auth
+  REST --> Detect --> Diagnose --> Predict --> Auth
+  Diagnose --> LLM
+  Diagnose --> Metrics
+  Auth --> Verify --> Docker
+  Predict --> DB
+  REST --> DB
+  Diagnose --> Redis

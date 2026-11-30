@@ -2,6 +2,8 @@
 __pycache__/
 *.py[cod]
 .venv/
+.venv312/
+.deps/
 venv/
 
 # Local configuration and secrets
@@ -16,4 +18,12 @@ node_modules/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+build/
+.next/
+playwright-report/
+test-results/
 .vscode/

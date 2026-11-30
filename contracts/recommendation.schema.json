@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/contracts/recommendation.schema.json",
+  "title": "Recommendation",
+  "type": "object",
+  "required": ["action", "parameters", "predicted_success"],
+  "properties": {
+    "action": {"enum": ["restart_service", "scale_to_n", "set_config_and_recreate"]},
+    "parameters": {"type": "object"},
+    "predicted_success": {"type": "number", "minimum": 0, "maximum": 1}
+  },
+  "additionalProperties": false
+}

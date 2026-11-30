@@ -1,0 +1,22 @@
+[tool.pytest.ini_options]
+testpaths = ["tests", "week1-sample-app/tests"]
+pythonpath = [".", "week1-sample-app"]
+addopts = "--strict-markers"
+markers = [
+  "smoke: fast high-risk checks run on every push",
+  "regression_subset: selected for risk, blast radius, churn, or defect history",
+  "regression: complete regression suite",
+  "ai_generated: test proposed by AI and awaiting human review",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["sre_agent", "tests/lecture_exercises"]

@@ -1,0 +1,10 @@
+flowchart LR
+  Human((Human SRE))
+  Inject((Demo operator))
+  Observe((Monitoring stack))
+  Human --> UC1[Review incident and evidence]
+  Human --> UC2[Approve or reject recommendation]
+  Human --> UC3[Review outcome and learning]
+  Inject --> UC4[Inject catalogue failure]
+  Observe --> UC5[Publish metrics and structured logs]
+  UC1 --> UC2 --> UC3

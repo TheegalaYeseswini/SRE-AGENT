@@ -29,6 +29,7 @@ def test_ucb_prefers_action_with_better_history_when_uncertainty_is_equal():
 
 
 def test_wilson_interval_reports_wide_uncertainty_for_small_samples():
+    """ANOM-004 regression: the Wilson interval may clamp its upper bound to 1."""
     low, high = _wilson(2, 2)
     assert 0.3 < low < 0.5
-    assert 0.8 < high < 1.0
+    assert 0.8 < high <= 1.0

@@ -1,0 +1,16 @@
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Investigating
+  Investigating --> Diagnosed
+  Investigating --> Failed
+  Diagnosed --> Executing: human approves
+  Diagnosed --> Rejected: human rejects
+  Diagnosed --> Expired: approval timeout / escalate
+  Rejected --> Diagnosed: revise recommendation
+  Rejected --> Closed: close incident
+  Expired --> Closed: escalation resolved
+  Executing --> Resolved: verification passes
+  Executing --> Failed: verification fails
+  Resolved --> Learning
+  Failed --> Learning
+  Learning --> [*]

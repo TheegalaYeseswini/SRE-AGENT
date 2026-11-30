@@ -1,0 +1,29 @@
+classDiagram
+  class Incident {
+    +UUID id
+    +String service
+    +State state
+    +datetime created_at
+    +transition(target)
+  }
+  class Diagnosis {
+    +RootCause root_cause
+    +float confidence
+    +Evidence[] evidence
+    +validate_catalogue()
+  }
+  class Remediation {
+    +Action action
+    +JSON parameters
+    +float predicted_success
+    +validate_allow_list()
+  }
+  class Outcome {
+    +bool actual_success
+    +float predicted_success
+    +datetime observed_at
+    +brier_score()
+  }
+  Incident "1" --> "0..1" Diagnosis : diagnosed by
+  Incident "1" --> "0..*" Remediation : candidates
+  Remediation "1" --> "0..1" Outcome : evaluated as

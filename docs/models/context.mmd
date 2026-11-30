@@ -1,0 +1,14 @@
+flowchart LR
+  User[Human SRE / Professor] --> Dashboard[Incident Dashboard]
+  Dashboard --> API[Agent API]
+  API --> Agent[Learning-Based SRE Agent]
+  Agent --> Prom[Prometheus]
+  Agent --> Loki[Loki]
+  Prom --> Demo[Demo Microservices]
+  Loki --> Demo
+  Agent --> DB[(PostgreSQL + pgvector)]
+  Agent --> Queue[(Redis task queue)]
+  Queue --> Worker[Diagnosis / Learning Worker]
+  Worker --> Ollama[Local Ollama]
+  Agent --> Executor[Allow-listed Executor]
+  Executor --> Demo
