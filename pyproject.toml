@@ -6,6 +6,7 @@ markers = [
   "smoke: fast high-risk checks run on every push",
   "regression_subset: selected for risk, blast radius, churn, or defect history",
   "regression: complete regression suite",
+  "integration: requires external service dependencies",
   "ai_generated: test proposed by AI and awaiting human review",
 ]
 

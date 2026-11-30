@@ -9,7 +9,32 @@
     "service": {"type": "string", "minLength": 1},
     "status": {"enum": ["Idle", "Investigating", "Diagnosed", "Executing", "Resolved", "Failed", "Learning", "Rejected", "Closed", "Expired"]},
     "created_at": {"type": "string", "format": "date-time"},
-    "root_cause": {"enum": ["cpu_spike", "memory_leak_oom", "db_pool_exhaustion", "service_crash", null]}
+    "updated_at": {"type": "string", "format": "date-time"},
+    "root_cause": {"enum": ["cpu_spike", "memory_leak_oom", "db_pool_exhaustion", "service_crash", null]},
+    "diagnosis": {"anyOf": [{"$ref": "diagnosis.schema.json"}, {"type": "null"}]},
+    "recommendation": {"anyOf": [{"$ref": "recommendation.schema.json"}, {"type": "null"}]},
+    "approval": {
+      "anyOf": [
+        {"$ref": "approval.schema.json"},
+        {"type": "null"}
+      ]
+    },
+    "rejection": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["rejected_by", "reason", "rejected_at"],
+          "properties": {
+            "rejected_by": {"type": "string", "minLength": 1},
+            "reason": {"type": "string", "minLength": 1},
+            "rejected_at": {"type": "string", "format": "date-time"}
+          },
+          "additionalProperties": false
+        },
+        {"type": "null"}
+      ]
+    },
+    "outcome": {"anyOf": [{"$ref": "outcome.schema.json"}, {"type": "null"}]}
   },
   "additionalProperties": false
 }

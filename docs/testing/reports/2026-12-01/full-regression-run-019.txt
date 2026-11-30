@@ -1,0 +1,30 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261201042904
+Username: ADI\Adi
+RunAs User: ADI\Adi
+Configuration Name: 
+Machine: ADI (Microsoft Windows NT 10.0.26200.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -Command try { [Console]::OutputEncoding=[System.Text.Encoding]::UTF8 } catch {}
+New-Item -ItemType Directory -Force docs/testing/reports/2026-12-01 | Out-Null; Start-Transcript -Path docs/testing/reports/2026-12-01/full-regression-run-019.txt; $env:PYTHONPATH = (Resolve-Path .deps).Path; & 'C:\Users\HP\AppData\Local\Programs\Python\Python312\python.exe' -m pytest --cov=sre_agent --cov-branch --cov-report=term-missing --cov-report=xml:docs/testing/reports/2026-12-01/coverage-run-019.xml --junitxml=docs/testing/reports/2026-12-01/junit-run-019.xml -q; $pytestCode = $LASTEXITCODE; Write-Output "PYTEST_EXIT=$pytestCode"; & 'C:\Users\HP\AppData\Local\Programs\Python\Python312\python.exe' -m ruff check sre_agent tests; $ruffCode = $LASTEXITCODE; & 'C:\Users\HP\AppData\Local\Programs\Python\Python312\python.exe' -m mypy sre_agent; $mypyCode = $LASTEXITCODE; & 'C:\Users\HP\AppData\Local\Programs\Python\Python312\python.exe' -m bandit -q -r sre_agent; $banditCode = $LASTEXITCODE; Write-Output "RUFF_EXIT=$ruffCode MYPY_EXIT=$mypyCode BANDIT_EXIT=$banditCode"; Stop-Transcript; if ($pytestCode -ne 0 -or $ruffCode -ne 0 -or $mypyCode -ne 0 -or $banditCode -ne 0) { exit 1 }
+Process ID: 19632
+PSVersion: 5.1.26100.9444
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9444
+BuildVersion: 10.0.26100.9444
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is docs/testing/reports/2026-12-01/full-regression-run-019.txt
+
+PYTEST_EXIT=2
+
+
+
+RUFF_EXIT=0 MYPY_EXIT=0 BANDIT_EXIT=0
+**********************
+Windows PowerShell transcript end
+End time: 20261201042930
+**********************

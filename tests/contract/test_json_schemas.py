@@ -30,14 +30,18 @@ EXAMPLES: list[tuple[str, dict[str, object]]] = [
     (
         "outcome.schema.json",
         {
-            "incident_id": "i-1", "actual_success": True,
-            "predicted_success": 0.6, "observed_at": "2026-12-01T10:00:00Z",
+            "incident_id": "i-1",
+            "actual_success": True,
+            "predicted_success": 0.6,
+            "observed_at": "2026-12-01T10:00:00Z",
         },
     ),
     (
         "incident.schema.json",
         {
-            "id": "i-1", "service": "checkout", "status": "Idle",
+            "id": "i-1",
+            "service": "checkout",
+            "status": "Idle",
             "created_at": "2026-12-01T10:00:00Z",
         },
     ),

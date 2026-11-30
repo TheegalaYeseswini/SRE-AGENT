@@ -34,8 +34,10 @@ def main() -> None:
         workload()
         timings.append((time.perf_counter() - start) * 1_000)
     print(f"Python: {platform.python_version()} | OS: {platform.platform()}")
-    print(f"N=20 runs, each 2,000 samples; median={statistics.median(timings):.3f}ms "
-          f"p95={percentile(timings, 0.95):.3f}ms max={max(timings):.3f}ms")
+    print(
+        f"N=20 runs, each 2,000 samples; median={statistics.median(timings):.3f}ms "
+        f"p95={percentile(timings, 0.95):.3f}ms max={max(timings):.3f}ms"
+    )
     profiler = cProfile.Profile()
     profiler.enable()
     workload()

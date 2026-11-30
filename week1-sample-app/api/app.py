@@ -23,6 +23,7 @@ from week4_5 import (
     install_week4_5,
 )
 from week6_7 import install_week6_7
+from sre_agent.target_api import initialize_target_tables, install_target_api
 
 DATABASE_URL = os.environ.get(
     "DATABASE_URL", "postgresql://sre:sre_local_only@localhost:5432/sre_demo"
@@ -48,6 +49,7 @@ async def lifespan(app: FastAPI):
     initialize_week2_tables(DATABASE_URL)
     initialize_week3_tables(DATABASE_URL)
     initialize_week4_5_tables(DATABASE_URL)
+    initialize_target_tables(DATABASE_URL)
     yield
 
 
@@ -67,6 +69,7 @@ install_week6_7(
     DEMO_API_TOKEN,
     lambda: ACTIVE_ML_MODEL["metrics"] if ACTIVE_ML_MODEL["trained"] else {},
 )
+install_target_api(app, DATABASE_URL, DEMO_API_TOKEN, include_health=False)
 
 
 def require_demo_auth(x_demo_token: str = Header(default="")):

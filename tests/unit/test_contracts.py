@@ -40,6 +40,6 @@ def test_recommendation_closed_action_allowlist() -> None:
 
 def test_extra_fields_are_rejected() -> None:
     with pytest.raises(ValidationError):
-        Diagnosis.model_validate({
-            "root_cause": "cpu_spike", "confidence": 0.5, "evidence": ["x"], "thought": "secret"
-        })
+        Diagnosis.model_validate(
+            {"root_cause": "cpu_spike", "confidence": 0.5, "evidence": ["x"], "thought": "secret"}
+        )

@@ -34,8 +34,15 @@ class Detection:
 class RollingDetector:
     """Rolling z-score + EWMA detector with cold-start and consecutive breach rules."""
 
-    def __init__(self, *, capacity: int = 20, k: int = 3, threshold: float = 3.0,
-                 std_floor: float = 1.0, alpha: float = 0.3) -> None:
+    def __init__(
+        self,
+        *,
+        capacity: int = 20,
+        k: int = 3,
+        threshold: float = 3.0,
+        std_floor: float = 1.0,
+        alpha: float = 0.3,
+    ) -> None:
         if k < 1 or std_floor <= 0 or not 0 < alpha <= 1:
             raise ValueError("invalid detector configuration")
         self.window = RollingWindow(capacity)
@@ -65,14 +72,10 @@ class RollingDetector:
             baseline_std = sqrt(variance)
             z = (value - mean) / max(baseline_std, self.std_floor)
         self.ewma = (
-            value
-            if self.ewma is None
-            else self.alpha * value + (1 - self.alpha) * self.ewma
+            value if self.ewma is None else self.alpha * value + (1 - self.alpha) * self.ewma
         )
         if baseline_mean is not None and baseline_std is not None:
-            ewma_std = max(
-                baseline_std * sqrt(self.alpha / (2 - self.alpha)), self.std_floor
-            )
+            ewma_std = max(baseline_std * sqrt(self.alpha / (2 - self.alpha)), self.std_floor)
             ewma_z = (self.ewma - baseline_mean) / ewma_std
         # Static limits stay active after cold start as a hard safety boundary.
         breach = z >= self.threshold or ewma_z >= self.threshold or value >= cold_start_limit

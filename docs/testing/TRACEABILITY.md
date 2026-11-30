@@ -6,12 +6,12 @@ Verdicts reflect the current branch at 2026-12-01. Planned tests are marked `NOT
 |---|---|---|---|
 | FR-1 | Observe services and expose metrics/log evidence | T-OBS-01 `tests/integration/test_observability.py` | NOT_RUN |
 | FR-2 | Detect sustained anomalies with z-score, EWMA, cold-start thresholds, k=3, std floor | T-DET-01 `tests/unit/test_detector.py` | PASS (see dated core report) |
-| FR-3 | Diagnose within closed fault catalogue; fallback on model failure | T-DIA-01 `tests/unit/test_diagnosis.py` | NOT_RUN |
-| FR-4 | Propose only allow-listed idempotent remediations | T-REM-01 `tests/unit/test_remediation.py` | NOT_RUN |
-| FR-5 | Require human approval before execution | T-APR-01 `tests/unit/test_approval.py` | NOT_RUN |
+| FR-3 | Diagnose within closed fault catalogue; fallback on model failure | T-DIA-01 `tests/unit/test_diagnosis.py` | PASS (rule-based diagnosis cases); LLM fallback NOT_RUN |
+| FR-4 | Propose only allow-listed idempotent remediations | T-REM-01 `tests/unit/test_remediation.py` | PASS (candidate allow-list and bounds); executor NOT_RUN |
+| FR-5 | Require human approval before execution | T-APR-01 `tests/integration/test_target_incident_api.py` | NOT_RUN (PostgreSQL approval and race checks require Docker/DB) |
 | FR-6 | Verify recovery and audit state transitions | T-STATE-01 `tests/unit/test_state_machine.py` | PASS for pure transition table; persistence NOT_RUN |
 | FR-7 | Predict and persist actual outcome; report Brier score | T-LEARN-01 `tests/unit/test_prediction.py` | NOT_RUN |
-| FR-8 | Expose incident, diagnosis, approval/reject, and health API routes | T-API-01 `tests/functional/test_api_contract.py` | NOT_RUN |
+| FR-8 | Expose incident, diagnosis, approval/reject, and health API routes | T-API-01 `tests/unit/test_target_api_contract.py` | PASS (OpenAPI routes and request validation); database workflow NOT_RUN |
 | FR-9 | Dashboard reads incidents through API and shows controls | T-UI-01 `tests/e2e/test_dashboard.spec.ts` | ESLint/tsc/build PASS; browser E2E NOT_RUN |
 | FR-10 | Inject all four catalogue faults repeatably | T-INJ-01 `tests/functional/test_failure_catalogue.py` | NOT_RUN |
 | NFR-1 | Detection <2 minutes | T-PERF-DET `tests/performance/test_detection.py` | NOT_RUN |
@@ -21,7 +21,7 @@ Verdicts reflect the current branch at 2026-12-01. Planned tests are marked `NOT
 | NFR-5 | Zero unapproved actions; 5 concurrent incidents | T-SAFE-01, T-LOAD-01 `tests/realtime/` | NOT_RUN |
 | NFR-6 | ≥80% diagnosis accuracy over ≥50 injected incidents | T-GOLD-01 `tests/ai_system/` | NOT_RUN |
 | UC-1 | Review incident and diagnosis | T-UC-1 `tests/functional/test_incident_review.py` | NOT_RUN |
-| UC-2 | Approve or reject recommendation | T-UC-2 `tests/functional/test_approval_workflow.py` | NOT_RUN |
+| UC-2 | Approve or reject recommendation | T-UC-2 `tests/integration/test_target_incident_api.py` | NOT_RUN (database workflow unavailable locally) |
 | UC-3 | Verify outcome and record learning experience | T-UC-3 `tests/e2e/test_incident_lifecycle.py` | NOT_RUN |
 | UC-4 | Demo operator injects one of four failures | T-UC-4 `tests/functional/test_failure_catalogue.py` | NOT_RUN |
 | UC-5 | Dashboard user views status and metrics through API | T-UC-5 `tests/e2e/test_dashboard.spec.ts` | NOT_RUN |

@@ -4,9 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-RootCause = Literal[
-    "cpu_spike", "memory_leak_oom", "db_pool_exhaustion", "service_crash"
-]
+RootCause = Literal["cpu_spike", "memory_leak_oom", "db_pool_exhaustion", "service_crash"]
 Action = Literal["restart_service", "scale_to_n", "set_config_and_recreate"]
 
 

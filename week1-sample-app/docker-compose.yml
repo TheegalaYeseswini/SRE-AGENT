@@ -1,16 +1,21 @@
 services:
   frontend:
-    image: nginx:1.27-alpine
+    build:
+      context: ../dashboard
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE: http://localhost:8000
+        VITE_API_TOKEN: ${DEMO_API_TOKEN:-local-dev-token}
     ports:
       - "127.0.0.1:8080:80"
-    volumes:
-      - ./frontend:/usr/share/nginx/html:ro
     depends_on:
       api:
         condition: service_healthy
 
   api:
-    build: ./api
+    build:
+      context: ../..
+      dockerfile: week1-sample-app/api/Dockerfile
     environment:
       DATABASE_URL: postgresql://sre:sre_local_only@db:5432/sre_demo
       REDIS_URL: redis://cache:6379/0
