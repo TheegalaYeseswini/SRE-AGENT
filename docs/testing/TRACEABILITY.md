@@ -12,7 +12,7 @@ Verdicts reflect the current branch at 2026-12-01. Planned tests are marked `NOT
 | FR-6 | Verify recovery and audit state transitions | T-STATE-01 `tests/unit/test_state_machine.py` | PASS for pure transition table; persistence NOT_RUN |
 | FR-7 | Predict and persist actual outcome; report Brier score | T-LEARN-01 `tests/unit/test_prediction.py` | NOT_RUN |
 | FR-8 | Expose incident, diagnosis, approval/reject, and health API routes | T-API-01 `tests/unit/test_target_api_contract.py` | PASS (OpenAPI routes and request validation); database workflow NOT_RUN |
-| FR-9 | Dashboard reads incidents through API and shows controls | T-UI-01 `tests/e2e/test_dashboard.spec.ts` | ESLint/tsc/build PASS; browser E2E NOT_RUN |
+| FR-9 | Dashboard reads incidents through API and shows controls | T-UI-01 `dashboard/src/main.tsx`, `dashboard/src/api.ts` | ESLint/tsc/build PASS (run 026); browser E2E NOT_RUN |
 | FR-10 | Inject all four catalogue faults repeatably | T-INJ-01 `tests/functional/test_failure_catalogue.py` | NOT_RUN |
 | NFR-1 | Detection <2 minutes | T-PERF-DET `tests/performance/test_detection.py` | NOT_RUN |
 | NFR-2 | Diagnosis <5 minutes | T-PERF-DIA `tests/performance/test_diagnosis.py` | NOT_RUN |
