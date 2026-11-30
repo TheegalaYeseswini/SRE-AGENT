@@ -1,7 +1,7 @@
 .PHONY: test smoke demo install-test
 
 test:
-	python -m pytest tests
+	python -m pytest
 
 smoke:
 	python -m pytest -m "smoke or regression_subset"

@@ -27,3 +27,6 @@ build/
 playwright-report/
 test-results/
 .vscode/
+
+# Temporary lecture renders
+/tmp/
