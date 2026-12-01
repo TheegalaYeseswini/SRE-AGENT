@@ -47,9 +47,6 @@ def test_only_executor_mounts_the_docker_socket() -> None:
     socket_services = {
         name
         for name, service in compose["services"].items()
-        if any(
-            "/var/run/docker.sock" in str(mount)
-            for mount in service.get("volumes", [])
-        )
+        if any("/var/run/docker.sock" in str(mount) for mount in service.get("volumes", []))
     }
     assert socket_services == {"executor"}
