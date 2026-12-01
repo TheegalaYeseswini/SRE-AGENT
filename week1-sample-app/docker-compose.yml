@@ -55,6 +55,68 @@ services:
       timeout: 3s
       retries: 10
 
+  checkout-service:
+    build:
+      context: ../..
+      dockerfile: demo-services/Dockerfile
+    environment:
+      SERVICE_NAME: checkout-service
+      DATABASE_URL: postgresql://sre:sre_local_only@db:5432/sre_demo
+      DB_POOL_SIZE: "4"
+      DEMO_API_TOKEN: ${DEMO_API_TOKEN:-local-dev-token}
+      LOKI_URL: http://loki:3100
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:8081:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      loki:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  catalog-service:
+    build:
+      context: ../..
+      dockerfile: demo-services/Dockerfile
+    environment:
+      SERVICE_NAME: catalog-service
+      DEMO_API_TOKEN: ${DEMO_API_TOKEN:-local-dev-token}
+      LOKI_URL: http://loki:3100
+    ports:
+      - "127.0.0.1:8082:8000"
+    depends_on:
+      loki:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  payment-service:
+    build:
+      context: ../..
+      dockerfile: demo-services/Dockerfile
+    environment:
+      SERVICE_NAME: payment-service
+      DEMO_API_TOKEN: ${DEMO_API_TOKEN:-local-dev-token}
+      LOKI_URL: http://loki:3100
+    ports:
+      - "127.0.0.1:8083:8000"
+    depends_on:
+      loki:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   cache:
     image: redis:7-alpine
 
@@ -71,6 +133,26 @@ services:
     depends_on:
       api:
         condition: service_healthy
+      checkout-service:
+        condition: service_healthy
+      catalog-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    command: ["--docker_only=true", "--housekeeping_interval=10s"]
+    privileged: true
+    devices:
+      - /dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+    ports:
+      - "127.0.0.1:8088:8080"
 
   loki:
     image: grafana/loki:3.0.0

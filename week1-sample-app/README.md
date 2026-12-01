@@ -1,33 +1,37 @@
-# SRE Agent sample service (Weeks 1–7)
+# SRE Agent local demo stack
 
-This small local stack demonstrates the request path:
+This local Compose stack contains the course sample API plus the target agent API and three separately running demo services:
 
 ```text
-Browser → Nginx frontend → FastAPI → PostgreSQL + Redis
+Browser → React dashboard → FastAPI agent API → PostgreSQL
+                                         ↘ Prometheus / Loki / cAdvisor
+checkout-service → PostgreSQL
 ```
 
 ## Run it
 
-From this directory, run:
+Install Docker Desktop with Linux containers enabled. From this directory, run:
 
 ```powershell
 docker compose up --build
 ```
 
-Then open `http://localhost:8080`, select **Check service**, and confirm the page shows a message from PostgreSQL and the cached value from Redis. The API health endpoint is at `http://localhost:8000/health`.
+Then open the React incident dashboard at `http://localhost:8080`. The agent API and interactive OpenAPI page are at `http://localhost:8000/health` and `http://localhost:8000/docs`. Prometheus, Grafana, and Loki are at `http://localhost:9090`, `http://localhost:3000`, and `http://localhost:3100` respectively. The local Grafana demo login is `admin` / `local_grafana_only`.
 
 Stop the stack with `Ctrl+C`, then run `docker compose down`. To also remove the local database volume and its demo data, use `docker compose down -v`.
 
 ## What each piece does
 
-- `frontend/`: static page served by Nginx
-- `api/`: FastAPI application; reads PostgreSQL and writes/reads Redis
+- `../dashboard/`: React incident dashboard served by Nginx; polls the agent API
+- `api/`: FastAPI course and agent APIs; reads PostgreSQL and Redis
 - `db`: PostgreSQL stores the sample message
 - `cache`: Redis stores the API's most recent read
+- `checkout-service`, `catalog-service`, `payment-service`: separately running instrumented demo services
+- `prometheus`, `loki`, `cadvisor`, `grafana`: local metrics, log, container monitoring, and visualization stack
 
 The credentials and `X-Demo-Token` in `docker-compose.yml` are fixed demo-only values for this local exercise. The API is published on loopback only. Do not reuse the credentials or demo token outside the sample app or add real credentials to the repository.
 
-The dashboard now reads latency and 5xx metrics from Prometheus. JSON contracts, mock telemetry, the diagnosis prompt, and learning reports live in `schemas/`, `examples/`, `prompts/`, and `docs/`.
+The dashboard polls incidents and telemetry from the API; it does not access PostgreSQL directly. JSON contracts, prompts, and learning reports live in `schemas/`, `examples/`, `prompts/`, and `docs/`.
 
 ## Week 1 learning checkpoints
 
@@ -40,7 +44,19 @@ The dashboard now reads latency and 5xx metrics from Prometheus. JSON contracts,
 
 Start or refresh the full stack with `docker compose up --build -d`. Prometheus is at `http://localhost:9090`; Grafana is at `http://localhost:3000` with the local demo login `admin` / `local_grafana_only`. The data source and starter dashboard are provisioned from this project's files.
 
-The API exposes Prometheus metrics at `/metrics`, a Prometheus-backed view at `/api/telemetry`, and evidence values at `/api/diagnosis/evidence`. The dashboard buttons activate reversible in-process faults and clear them. Fault events are written to PostgreSQL. The database/cache faults simulate dependency failures in the API and do not stop or modify those containers.
+The API exposes Prometheus metrics at `/metrics` and a telemetry view at `/api/telemetry`. Each demo service exposes `/health` and `/metrics`, writes structured logs to stdout and Loki, and is scraped by Prometheus. The target fault injectors have explicit ground-truth labels and run only against these demo services.
+
+From the repository root, inject a catalogue fault with the local Python 3.12 installation and the demo-only token:
+
+```powershell
+$env:DEMO_API_TOKEN = "local-dev-token"
+python scripts/inject_failure.py cpu_spike --service checkout-service --duration 20
+python scripts/inject_failure.py db_pool_exhaustion --service checkout-service --duration 20
+python scripts/inject_failure.py memory_leak_oom --service checkout-service --memory-mb 768
+python scripts/inject_failure.py service_crash --service catalog-service
+```
+
+The memory scenario intentionally exceeds the checkout container's 512 MiB limit and may cause a restart. These injectors do not yet automatically create incidents or drive the approval-to-execution pipeline; see `../docs/PROGRESS.md` for current scope and measured status.
 
 The demo API token and Grafana password are fixed local-learning values. Ports bind to loopback. Do not use these values outside the local demo.
 

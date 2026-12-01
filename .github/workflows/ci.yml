@@ -14,9 +14,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements-test.txt
-      - run: ruff check sre_agent tests
-      - run: mypy sre_agent
-      - run: bandit -q -r sre_agent
+      - run: ruff check sre_agent tests demo-services scripts
+      - run: mypy sre_agent demo-services/app.py scripts/summarize_coverage.py
+      - run: bandit -q -r sre_agent demo-services scripts
   unit:
     needs: [static, frontend-static]
     runs-on: ubuntu-latest
