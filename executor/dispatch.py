@@ -8,6 +8,7 @@ import time
 from typing import Any
 
 import psycopg
+from rq.exceptions import DuplicateJobError
 
 LOGGER = logging.getLogger(__name__)
 
@@ -32,9 +33,7 @@ def dispatch_pending(database_url: str, queue: Any) -> int:
                 job_timeout=int(os.environ.get("EXECUTION_JOB_TIMEOUT_SECONDS", "420")),
                 result_ttl=86_400,
             )
-        except Exception as error:
-            if type(error).__name__ != "DuplicateJobError":
-                raise
+        except DuplicateJobError:
             LOGGER.info("outbox incident already queued", extra={"incident_id": str(incident_id)})
         with psycopg.connect(database_url) as connection:
             connection.execute(
@@ -73,8 +72,6 @@ def dispatch_stale_executions(database_url: str, queue: Any) -> int:
                 result_ttl=bucket_seconds,
             )
             dispatched += 1
-        except Exception as error:
-            if type(error).__name__ != "DuplicateJobError":
-                raise
+        except DuplicateJobError:
             LOGGER.debug("reconciliation already queued", extra={"incident_id": str(incident_id)})
     return dispatched

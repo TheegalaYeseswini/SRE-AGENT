@@ -48,7 +48,8 @@ def insert_outbox_intent(*, stale: bool) -> uuid.UUID:
         )
         if stale:
             connection.execute(
-                "UPDATE sre_agent_incidents SET updated_at = NOW() - INTERVAL '20 minutes' WHERE id = %s",
+                """UPDATE sre_agent_incidents
+                   SET updated_at = NOW() - INTERVAL '20 minutes' WHERE id = %s""",
                 (incident_id,),
             )
     return incident_id
