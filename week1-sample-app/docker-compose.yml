@@ -20,6 +20,7 @@ services:
       DATABASE_URL: postgresql://sre:sre_local_only@db:5432/sre_demo
       REDIS_URL: redis://cache:6379/0
       DEMO_API_TOKEN: ${DEMO_API_TOKEN:-local-dev-token}
+      SRE_WORKER_TOKEN: ${SRE_WORKER_TOKEN:-local-worker-token}
       PROMETHEUS_URL: http://prometheus:9090
       LOKI_URL: http://loki:3100
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
@@ -119,6 +120,32 @@ services:
 
   cache:
     image: redis:7-alpine
+
+  executor:
+    build:
+      context: ../..
+      dockerfile: executor/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://sre:sre_local_only@db:5432/sre_demo
+      REDIS_URL: redis://cache:6379/0
+      API_BASE_URL: http://api:8000
+      SRE_WORKER_TOKEN: ${SRE_WORKER_TOKEN:-local-worker-token}
+      VERIFICATION_WINDOW_SECONDS: ${VERIFICATION_WINDOW_SECONDS:-300}
+      EXECUTION_JOB_TIMEOUT_SECONDS: ${EXECUTION_JOB_TIMEOUT_SECONDS:-420}
+      EXECUTION_STALE_AFTER_SECONDS: ${EXECUTION_STALE_AFTER_SECONDS:-420}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      api:
+        condition: service_healthy
+      checkout-service:
+        condition: service_healthy
+      catalog-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+      cache:
+        condition: service_started
 
   prometheus:
     image: prom/prometheus:v3.1.0

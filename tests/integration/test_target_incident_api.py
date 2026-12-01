@@ -111,6 +111,12 @@ def test_concurrent_approvals_have_one_atomic_winner(target_client: TestClient) 
             (incident_id,),
         ).fetchone()[0]
     assert count == 1
+    with psycopg.connect(DATABASE_URL) as connection:
+        outbox_count = connection.execute(
+            "SELECT count(*) FROM sre_agent_execution_outbox WHERE incident_id = %s",
+            (incident_id,),
+        ).fetchone()[0]
+    assert outbox_count == 1
 
 
 def test_transition_audit_rejects_update_and_delete(target_client: TestClient) -> None:

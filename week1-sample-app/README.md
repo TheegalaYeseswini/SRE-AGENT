@@ -13,6 +13,7 @@ checkout-service → PostgreSQL
 Install Docker Desktop with Linux containers enabled. From this directory, run:
 
 ```powershell
+Copy-Item ..\.env.example .env
 docker compose up --build
 ```
 
@@ -26,10 +27,11 @@ Stop the stack with `Ctrl+C`, then run `docker compose down`. To also remove the
 - `api/`: FastAPI course and agent APIs; reads PostgreSQL and Redis
 - `db`: PostgreSQL stores the sample message
 - `cache`: Redis stores the API's most recent read
+- `executor`: Redis Queue worker; it alone mounts the Docker socket and executes only approved allow-listed actions
 - `checkout-service`, `catalog-service`, `payment-service`: separately running instrumented demo services
 - `prometheus`, `loki`, `cadvisor`, `grafana`: local metrics, log, container monitoring, and visualization stack
 
-The credentials and `X-Demo-Token` in `docker-compose.yml` are fixed demo-only values for this local exercise. The API is published on loopback only. Do not reuse the credentials or demo token outside the sample app or add real credentials to the repository.
+The `.env.example` values are demo-only defaults. The API is published on loopback only. Do not reuse the credentials or demo token outside the sample app or add real credentials to the repository.
 
 The dashboard polls incidents and telemetry from the API; it does not access PostgreSQL directly. JSON contracts, prompts, and learning reports live in `schemas/`, `examples/`, `prompts/`, and `docs/`.
 
@@ -56,7 +58,7 @@ python scripts/inject_failure.py memory_leak_oom --service checkout-service --me
 python scripts/inject_failure.py service_crash --service catalog-service
 ```
 
-The memory scenario intentionally exceeds the checkout container's 512 MiB limit and may cause a restart. These injectors do not yet automatically create incidents or drive the approval-to-execution pipeline; see `../docs/PROGRESS.md` for current scope and measured status.
+The memory scenario intentionally exceeds the checkout container's 512 MiB limit and may cause a restart. Injectors expose repeatable ground-truth labels; incident detection still needs to be connected to automatic incident creation. Approved recommendations enter the transactional outbox and executor queue; recovery uses service health checks and a configurable verification window.
 
 The demo API token and Grafana password are fixed local-learning values. Ports bind to loopback. Do not use these values outside the local demo.
 

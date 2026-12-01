@@ -15,4 +15,4 @@
 
 Stubs let top-down callers progress while lower services are absent, but may conceal their defects. Drivers exercise lower layers early, but may miss orchestration mismatches. Interface faults are visible at the boundary under test; timing behavior must be exercised with the live components.
 
-Required live paths: detector->PostgreSQL, API->PostgreSQL, context builder->Prometheus/Loki, worker->Redis, dashboard->API. Live Postgres/Redis tests are NOT_RUN because those services are unavailable. Model-backed diagnosis integration and its timeout/malformed-output stubs are deferred; rule diagnosis is the active path.
+Required live paths: detector->PostgreSQL, API->PostgreSQL, transactional outbox->Redis RQ->executor, context builder->Prometheus/Loki, dashboard->API. Live Postgres/Redis/Docker tests are NOT_RUN because those services are unavailable. Model-backed diagnosis integration and its timeout/malformed-output stubs are deferred; rule diagnosis is the active path.

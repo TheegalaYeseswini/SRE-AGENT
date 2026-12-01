@@ -12,7 +12,9 @@ sequenceDiagram
   R-->>O: catalogue diagnosis or no diagnosis
   O->>H: recommendation awaiting approval
   H->>O: approve
-  O->>X: persist intent, then execute allow-listed action
+  O->>O: commit approval intent and outbox row atomically
+  O->>X: dispatch queued approved intent
   X->>V: request recovery verification
   V-->>O: measured outcome
-  Note over O,R: Optional model diagnosis is deferred; deterministic rules are active.
+  V->>O: store result and calibration; Learning transition
+  Note over O,R: Model diagnosis is deferred; deterministic rules are active.

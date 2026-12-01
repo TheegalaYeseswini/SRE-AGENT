@@ -88,6 +88,14 @@ def initialize_target_tables(database_url: str) -> None:
             )"""
         )
         connection.execute(
+            """CREATE TABLE IF NOT EXISTS sre_agent_execution_outbox (
+                incident_id UUID PRIMARY KEY REFERENCES sre_agent_incidents(id),
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                dispatched_at TIMESTAMPTZ,
+                dispatch_attempts INTEGER NOT NULL DEFAULT 0
+            )"""
+        )
+        connection.execute(
             """CREATE INDEX IF NOT EXISTS sre_agent_outcome_calibration_idx
                ON sre_agent_outcome_observations (root_cause, action)"""
         )
@@ -316,6 +324,11 @@ def install_target_api(
                     payload.approved_by,
                     Jsonb({"event": "human_approval_intent", "recommendation": row[1]}),
                 ),
+            )
+            connection.execute(
+                """INSERT INTO sre_agent_execution_outbox (incident_id)
+                   VALUES (%s) ON CONFLICT (incident_id) DO NOTHING""",
+                (incident_id,),
             )
         return {"incident_id": str(incident_id), "status": next_state.value, "approval": approval}
 

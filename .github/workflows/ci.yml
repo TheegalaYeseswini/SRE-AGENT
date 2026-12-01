@@ -14,9 +14,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements-test.txt
-      - run: ruff check sre_agent tests demo-services scripts
-      - run: mypy sre_agent demo-services/app.py scripts/summarize_coverage.py
-      - run: bandit -q -r sre_agent demo-services scripts
+      - run: python -m pip install -r executor/requirements.txt
+      - run: ruff check sre_agent executor tests demo-services scripts
+      - run: mypy sre_agent executor demo-services/app.py scripts/summarize_coverage.py
+      - run: bandit -q -r sre_agent executor demo-services scripts
   unit:
     needs: [static, frontend-static]
     runs-on: ubuntu-latest
@@ -26,6 +27,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements-test.txt
+      - run: python -m pip install -r executor/requirements.txt
       - run: pytest tests --cov=sre_agent --cov-branch --cov-report=term-missing
   integration:
     needs: [static, frontend-static]
@@ -56,7 +58,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements-test.txt -r week1-sample-app/api/requirements.txt
+      - run: python -m pip install -r requirements-test.txt -r week1-sample-app/api/requirements.txt -r executor/requirements.txt
       - run: pytest tests/integration week1-sample-app/tests -q
   fast-regression:
     needs: [static, frontend-static, unit]
@@ -67,6 +69,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements-test.txt
+      - run: python -m pip install -r executor/requirements.txt
       - run: pytest -m 'smoke or regression_subset'
   frontend-static:
     runs-on: ubuntu-latest

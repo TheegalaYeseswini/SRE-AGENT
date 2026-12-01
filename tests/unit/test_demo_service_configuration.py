@@ -40,3 +40,16 @@ def test_prometheus_scrapes_each_demo_service_and_cadvisor() -> None:
     demo_targets = set(jobs["demo-services"]["static_configs"][0]["targets"])
     assert demo_targets == {"checkout-service:8000", "catalog-service:8000", "payment-service:8000"}
     assert jobs["cadvisor"]["static_configs"][0]["targets"] == ["cadvisor:8080"]
+
+
+def test_only_executor_mounts_the_docker_socket() -> None:
+    compose = yaml.safe_load((ROOT / "week1-sample-app" / "docker-compose.yml").read_text())
+    socket_services = {
+        name
+        for name, service in compose["services"].items()
+        if any(
+            "/var/run/docker.sock" in str(mount)
+            for mount in service.get("volumes", [])
+        )
+    }
+    assert socket_services == {"executor"}

@@ -17,13 +17,15 @@ flowchart TB
     DB[(PostgreSQL / pgvector)]
     Redis[(Redis queue)]
     Docker[Docker SDK executor]
+    Outbox[(PostgreSQL transactional outbox)]
     FutureLLM[Future model adapter placeholder]
   end
   UI --> REST --> Auth
   REST --> Detect --> Diagnose --> Predict --> Auth
   Diagnose --> Metrics
   FutureLLM -. deferred .-> Diagnose
-  Auth --> Verify --> Docker
+  Auth --> Outbox --> Redis --> Verify
+  Verify --> Docker
   Predict --> DB
   REST --> DB
-  Diagnose --> Redis
+  Outbox --> DB
