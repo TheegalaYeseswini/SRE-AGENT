@@ -1,5 +1,6 @@
 """Pydantic validation shared by the new API and contract tests."""
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -22,6 +23,20 @@ class Recommendation(BaseModel):
     action: Action
     parameters: dict[str, object]
     predicted_success: float = Field(ge=0, le=1)
+
+
+class Outcome(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    incident_id: str = Field(min_length=1)
+    actual_success: bool
+    predicted_success: float = Field(ge=0, le=1)
+    observed_at: datetime
+    root_cause: RootCause
+    action: Action
+    calibrated_success: float = Field(ge=0, le=1)
+    brier_score: float = Field(ge=0, le=1)
+    sample_count: int = Field(ge=1)
 
 
 def evidence_is_grounded(diagnosis: Diagnosis, supplied_evidence: list[str]) -> bool:

@@ -26,7 +26,7 @@ def target_client():
         pytest.skip(f"Target API integration requires PostgreSQL: {error}")
     initialize_target_tables(DATABASE_URL)
     app = FastAPI()
-    install_target_api(app, DATABASE_URL, TOKEN)
+    install_target_api(app, DATABASE_URL, TOKEN, worker_token="integration-worker-token")
     with TestClient(app) as client:
         yield client
 
@@ -121,3 +121,43 @@ def test_transition_audit_rejects_update_and_delete(target_client: TestClient) -
                 "UPDATE sre_agent_transition_audit SET actor = 'tampered' WHERE incident_id = %s",
                 (incident_id,),
             )
+
+
+def test_verified_outcome_requires_approval_and_updates_calibration(
+    target_client: TestClient,
+) -> None:
+    incident_id = create_diagnosed_incident(target_client)
+    worker_headers = {"X-Worker-Token": "integration-worker-token"}
+    premature = target_client.post(
+        f"/internal/incidents/{incident_id}/outcome",
+        headers=worker_headers,
+        json={"actual_success": True},
+    )
+    assert premature.status_code == 409
+
+    approved = target_client.post(
+        f"/incidents/{incident_id}/approve",
+        headers={"X-Demo-Token": TOKEN},
+        json={"approved_by": "professor"},
+    )
+    assert approved.status_code == 200
+    recorded = target_client.post(
+        f"/internal/incidents/{incident_id}/outcome",
+        headers=worker_headers,
+        json={"actual_success": True},
+    )
+    assert recorded.status_code == 200, recorded.text
+    outcome = recorded.json()
+    assert outcome["calibrated_success"] == pytest.approx(2 / 3)
+    assert outcome["brier_score"] == pytest.approx(0.25)
+    assert outcome["sample_count"] == 1
+    assert target_client.get(
+        f"/incidents/{incident_id}", headers={"X-Demo-Token": TOKEN}
+    ).json()["status"] == "Learning"
+
+    duplicate = target_client.post(
+        f"/internal/incidents/{incident_id}/outcome",
+        headers=worker_headers,
+        json={"actual_success": True},
+    )
+    assert duplicate.status_code == 409

@@ -34,6 +34,11 @@ EXAMPLES: list[tuple[str, dict[str, object]]] = [
             "actual_success": True,
             "predicted_success": 0.6,
             "observed_at": "2026-12-01T10:00:00Z",
+            "root_cause": "cpu_spike",
+            "action": "restart_service",
+            "calibrated_success": 2 / 3,
+            "brier_score": 0.16,
+            "sample_count": 1,
         },
     ),
     (

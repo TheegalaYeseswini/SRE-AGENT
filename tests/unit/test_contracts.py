@@ -1,7 +1,12 @@
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+
+import jsonschema
 import pytest
 from pydantic import ValidationError
 
-from sre_agent.contracts import Diagnosis, Recommendation, evidence_is_grounded
+from sre_agent.contracts import Diagnosis, Outcome, Recommendation, evidence_is_grounded
 
 
 def test_valid_diagnosis_and_grounded_evidence() -> None:
@@ -43,3 +48,38 @@ def test_extra_fields_are_rejected() -> None:
         Diagnosis.model_validate(
             {"root_cause": "cpu_spike", "confidence": 0.5, "evidence": ["x"], "thought": "secret"}
         )
+
+
+def test_outcome_response_matches_authoritative_json_schema() -> None:
+    outcome = Outcome(
+        incident_id="incident-1",
+        actual_success=True,
+        predicted_success=0.7,
+        observed_at=datetime.now(UTC),
+        root_cause="cpu_spike",
+        action="restart_service",
+        calibrated_success=2 / 3,
+        brier_score=0.09,
+        sample_count=1,
+    )
+    schema_path = Path(__file__).parents[2] / "contracts" / "outcome.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    jsonschema.validate(outcome.model_dump(mode="json"), schema)
+
+
+def test_outcome_rejects_probability_bounds_and_empty_samples() -> None:
+    payload = {
+        "incident_id": "incident-1",
+        "actual_success": True,
+        "predicted_success": 0.7,
+        "observed_at": datetime.now(UTC),
+        "root_cause": "cpu_spike",
+        "action": "restart_service",
+        "calibrated_success": 2 / 3,
+        "brier_score": 0.09,
+        "sample_count": 1,
+    }
+    with pytest.raises(ValidationError):
+        Outcome.model_validate({**payload, "brier_score": 1.1})
+    with pytest.raises(ValidationError):
+        Outcome.model_validate({**payload, "sample_count": 0})

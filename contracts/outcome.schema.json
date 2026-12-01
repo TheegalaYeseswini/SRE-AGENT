@@ -3,12 +3,17 @@
   "$id": "https://example.invalid/contracts/outcome.schema.json",
   "title": "Outcome",
   "type": "object",
-  "required": ["incident_id", "actual_success", "predicted_success", "observed_at"],
+  "required": ["incident_id", "actual_success", "predicted_success", "observed_at", "root_cause", "action", "calibrated_success", "brier_score", "sample_count"],
   "properties": {
     "incident_id": {"type": "string", "minLength": 1},
     "actual_success": {"type": "boolean"},
     "predicted_success": {"type": "number", "minimum": 0, "maximum": 1},
-    "observed_at": {"type": "string", "format": "date-time"}
+    "observed_at": {"type": "string", "format": "date-time"},
+    "root_cause": {"enum": ["cpu_spike", "memory_leak_oom", "db_pool_exhaustion", "service_crash"]},
+    "action": {"enum": ["restart_service", "scale_to_n", "set_config_and_recreate"]},
+    "calibrated_success": {"type": "number", "minimum": 0, "maximum": 1},
+    "brier_score": {"type": "number", "minimum": 0, "maximum": 1},
+    "sample_count": {"type": "integer", "minimum": 1}
   },
   "additionalProperties": false
 }
