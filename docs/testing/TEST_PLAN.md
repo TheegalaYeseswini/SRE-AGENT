@@ -2,7 +2,7 @@
 
 ## Requirements baseline
 
-Testing traces to the target requirements listed in `TRACEABILITY.md`. The implementation is delivered in three project phases: Phase 1 safety and detection, Phase 2 LLM and outcome calibration, and Phase 3 explicitly out of scope.
+Testing traces to the target requirements listed in `TRACEABILITY.md`. Current scope is deterministic diagnosis, safety and detection, plus outcome calibration without a model runtime. Optional LLM diagnosis is deferred; Phase 3 remains explicitly out of scope.
 
 ## Levels, owners, and checkpoints
 
@@ -21,7 +21,7 @@ The eight-week build plan maps weeks 1–2 to Phase 1 foundations, weeks 3–4 t
 
 ## Facilities and tools
 
-Python/pytest, coverage.py, Ruff, mypy, Bandit, JSON Schema validation, Node/ESLint/TypeScript, Playwright, Newman, Docker Compose, PostgreSQL, Redis, Prometheus, Loki, Ollama, and browser-based demo facilities. The baseline machine lacks Docker, PostgreSQL, Redis, and Ollama; live tests require those facilities and must be marked `NOT_RUN` here.
+Python/pytest, coverage.py, Ruff, mypy, Bandit, JSON Schema validation, Node/ESLint/TypeScript, Playwright, Newman, Docker Compose, PostgreSQL, Redis, Prometheus, Loki, and browser-based demo facilities. The baseline machine lacks Docker, PostgreSQL, and Redis; live tests require those facilities and must be marked `NOT_RUN` here. No model runtime is required by the current scope.
 
 ## Quantitative completion criteria
 

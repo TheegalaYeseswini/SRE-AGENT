@@ -8,7 +8,7 @@ flowchart TB
   end
   subgraph Application
     Detect[Detection]
-    Diagnose[Diagnosis and fallback]
+    Diagnose[Deterministic catalogue diagnosis]
     Predict[Prediction and calibration]
     Verify[Execution and verification]
   end
@@ -17,12 +17,12 @@ flowchart TB
     DB[(PostgreSQL / pgvector)]
     Redis[(Redis queue)]
     Docker[Docker SDK executor]
-    LLM[Ollama]
+    FutureLLM[Future model adapter placeholder]
   end
   UI --> REST --> Auth
   REST --> Detect --> Diagnose --> Predict --> Auth
-  Diagnose --> LLM
   Diagnose --> Metrics
+  FutureLLM -. deferred .-> Diagnose
   Auth --> Verify --> Docker
   Predict --> DB
   REST --> DB

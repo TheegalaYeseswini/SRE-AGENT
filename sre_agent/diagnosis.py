@@ -1,4 +1,4 @@
-"""Rule-based diagnosis used as Phase 1 and later LLM fallback."""
+"""Deterministic, evidence-grounded diagnosis for the closed fault catalogue."""
 
 from collections.abc import Mapping, Sequence
 

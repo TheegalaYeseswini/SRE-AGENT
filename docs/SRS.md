@@ -10,7 +10,7 @@ The system observes demo services, detects catalogue incidents, diagnoses causes
 |---|---|
 | FR-1 | Collect service metrics and structured logs from the demo environment. |
 | FR-2 | Detect anomalies using rolling z-score, EWMA, cold-start static limits, k=3 breaches, and a standard-deviation floor. |
-| FR-3 | Diagnose only `cpu_spike`, `memory_leak_oom`, `db_pool_exhaustion`, or `service_crash`; validate structured output and use rule fallback on LLM failure. |
+| FR-3 | Diagnose only `cpu_spike`, `memory_leak_oom`, `db_pool_exhaustion`, or `service_crash` using the deterministic rule path. Optional LLM diagnosis is deferred and is not part of the current acceptance scope. |
 | FR-4 | Recommend only idempotent `restart_service`, `scale_to_n`, or `set_config_and_recreate` actions. |
 | FR-5 | Require human approval before any remediation can execute. |
 | FR-6 | Verify recovery and persist audit/state history. |
@@ -39,3 +39,7 @@ The system observes demo services, detects catalogue incidents, diagnoses causes
 - UC-5: Dashboard user views incident status and metrics through the API.
 
 Phase 3 autonomous execution without approval, Kubernetes, and distributed tracing are out of scope.
+
+## Deferred future outline: optional LLM diagnosis
+
+No LLM runtime, model, prompt, or training work is included in this build. A future implementation would sit behind a diagnosis interface, accept only the incident context, validate a catalogue-constrained schema and grounded evidence, enforce a timeout, fall back to the deterministic rules, and be evaluated on a separately approved golden dataset. This outline does not constitute implemented behavior.

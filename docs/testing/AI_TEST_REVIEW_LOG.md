@@ -17,4 +17,4 @@ AI proposes, engineers dispose. Human review and sign-off are required before ge
 - Hallucinated: 4 ungrounded exact-rate expectations identified, then edited to explicit local exercise assumptions
 - Human-reviewed: 0
 - Prompt patterns saved: effective structure, syntax, semantic; only the effective-structure pattern has generated cases in this run.
-- AI-system/LLM diagnosis evaluation: NOT_RUN.
+- AI-system/model diagnosis evaluation: deferred by scope; no model runtime is part of this build.

@@ -8,7 +8,9 @@ flowchart LR
   Loki --> Demo
   Agent --> DB[(PostgreSQL + pgvector)]
   Agent --> Queue[(Redis task queue)]
-  Queue --> Worker[Diagnosis / Learning Worker]
-  Worker --> Ollama[Local Ollama]
+  Queue --> Worker[Execution / Learning Worker]
+  Agent --> Rules[Deterministic Catalogue Diagnosis]
+  Rules --> Agent
+  Deferred[Future model diagnosis placeholder] -. optional .-> Agent
   Agent --> Executor[Allow-listed Executor]
   Executor --> Demo

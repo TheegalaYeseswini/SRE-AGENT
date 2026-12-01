@@ -2,25 +2,17 @@ sequenceDiagram
   participant M as Metrics/Logs
   participant D as Detector
   participant O as Orchestrator
-  participant C as Context Builder
-  participant L as Ollama
   participant R as Rule Diagnosis
   participant H as Human
   participant X as Executor
   participant V as Verifier
   M->>D: samples and evidence
   D->>O: incident after k breaches
-  O->>C: build bounded context
-  C->>L: diagnosis request
-  alt valid grounded JSON
-    L-->>O: diagnosis
-  else timeout or invalid response
-    L-->>O: error / malformed response
-    O->>R: rule-based fallback
-    R-->>O: catalogue diagnosis
-  end
+  O->>R: inspect bounded metrics and log evidence
+  R-->>O: catalogue diagnosis or no diagnosis
   O->>H: recommendation awaiting approval
   H->>O: approve
   O->>X: persist intent, then execute allow-listed action
   X->>V: request recovery verification
   V-->>O: measured outcome
+  Note over O,R: Optional model diagnosis is deferred; deterministic rules are active.
