@@ -8,4 +8,3 @@ body[data-role="operator"] .desk-banner { border-radius: 8px; box-shadow: none; 
 body[data-role="operator"] .desk-grid { gap: 12px; }
 body[data-role="operator"] #tab-ops .two-col:first-of-type { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
 body[data-role="operator"] .role-banner { border-left: 3px solid var(--teal); }
-

@@ -10,4 +10,3 @@ body[data-role="admin"] .fault-card { background: rgba(255,255,255,.92); }
 body[data-role="admin"] .fault-card.fault-active { outline: 1px solid #b7412d; }
 body[data-role="admin"] #tab-audit .console-box { font-family: var(--mono); font-size: 11.5px; }
 body[data-role="admin"] .role-banner { border-left: 3px solid #a8660f; background: #fbf3e5; border-color: #e7d2ad; color: #694609; }
-

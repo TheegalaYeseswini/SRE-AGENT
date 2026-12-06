@@ -27,4 +27,3 @@ body[data-role="viewer"] #tab-ops .action-bar { justify-content: flex-end; }
 body[data-role="viewer"] #tab-ops .action-bar::before { content: "Read-only service report"; margin-right: auto; color: var(--muted); font-size: 12px; }
 body[data-role="viewer"] .role-banner { border-left: 3px solid #718976; }
 body[data-role="viewer"] .tab-panel.active > * { animation-duration: 180ms; animation-delay: 0ms !important; }
-
