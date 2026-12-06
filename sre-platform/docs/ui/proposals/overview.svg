@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="620" viewBox="0 0 1680 620">
+<rect width="1680" height="620" fill="#e8ece8"/>
+<text x="40" y="37" fill="#193c32" font-family="Segoe UI,sans-serif" font-size="24" font-weight="700">SRE-Agent · Three role-specific overview proposals</text>
+<text x="40" y="64" fill="#596a60" font-family="Segoe UI,sans-serif" font-size="13">Concept references only. Dashes and empty plots indicate values that must come from the current API; no new data is assumed.</text>
+<text x="42" y="104" fill="#193c32" font-family="Segoe UI,sans-serif" font-size="16" font-weight="700">Viewer · Status Observatory</text>
+<text x="600" y="104" fill="#193c32" font-family="Segoe UI,sans-serif" font-size="16" font-weight="700">Operator · Incident Command Cockpit</text>
+<text x="1158" y="104" fill="#193c32" font-family="Segoe UI,sans-serif" font-size="16" font-weight="700">Admin · Control Room / Reliability Lab</text>
+<image href="viewer-observatory.svg" x="40" y="122" width="520" height="325" preserveAspectRatio="xMidYMid meet"/><rect x="40" y="122" width="520" height="325" fill="none" stroke="#aab8ae"/>
+<image href="operator-cockpit.svg" x="580" y="122" width="520" height="325" preserveAspectRatio="xMidYMid meet"/><rect x="580" y="122" width="520" height="325" fill="none" stroke="#aab8ae"/>
+<image href="admin-control-room.svg" x="1120" y="122" width="520" height="325" preserveAspectRatio="xMidYMid meet"/><rect x="1120" y="122" width="520" height="325" fill="none" stroke="#aab8ae"/>
+<text x="42" y="478" fill="#193c32" font-family="Segoe UI,sans-serif" font-size="14" font-weight="650">Calm, light report layout</text><text x="42" y="501" fill="#596a60" font-family="Segoe UI,sans-serif" font-size="12">Light report layout; read-only data and operator approval boundary.</text>
+<text x="600" y="478" fill="#193c32" font-family="Segoe UI,sans-serif" font-size="14" font-weight="650">Light incident workspace</text><text x="600" y="501" fill="#596a60" font-family="Segoe UI,sans-serif" font-size="12">Shared light theme; mission rail, incident queue, evidence, gated fixes.</text>
+<text x="1158" y="478" fill="#193c32" font-family="Segoe UI,sans-serif" font-size="14" font-weight="650">Light control room</text><text x="1158" y="501" fill="#596a60" font-family="Segoe UI,sans-serif" font-size="12">Same light palette, with admin controls and stronger authority labels.</text>
+<rect x="40" y="540" width="1600" height="54" fill="#f5f4ed" stroke="#c7d0c8"/><text x="58" y="562" fill="#193c32" font-family="Cascadia Code,Consolas,monospace" font-size="11">PARITY GUARDRAIL</text><text x="58" y="581" fill="#596a60" font-family="Segoe UI,sans-serif" font-size="12">All four tabs: Incident Operations, Benchmarks & ML, Drift & Log Lab, Audit Trail & Logs. Existing data and access stay API-backed.</text>
+</svg>

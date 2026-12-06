@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900">
+<defs><style>
+.ui{font-family:'Source Sans 3','Segoe UI',sans-serif}.mono{font-family:'Cascadia Code',Consolas,monospace}.bg{fill:#f2eee4}.paper{fill:#fbf8f0}.ink{fill:#183c32}.muted{fill:#68756c}.rule{stroke:#d8d2c4}.good{fill:#2f7554}.warn{fill:#9b6415}.tiny{font-size:12px}.small{font-size:14px}.body{font-size:17px}.h1{font-size:40px;font-weight:650;letter-spacing:-1px}.h2{font-size:19px;font-weight:650}.cap{font-size:11px;font-weight:700;letter-spacing:1.5px}.num{font-size:27px;font-weight:650}.panel{fill:#fbf8f0;stroke:#d8d2c4}
+</style></defs>
+<rect width="1440" height="900" class="bg"/>
+<rect y="0" width="1440" height="82" class="paper"/><path d="M0 81.5H1440" class="rule"/>
+<path d="M38 38h20l8-17 12 37 10-20h20" fill="none" stroke="#28674a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="120" y="43" class="ui ink" font-size="20" font-weight="750" letter-spacing="2">SRE-AGENT</text><text x="120" y="62" class="ui muted tiny">STATUS OBSERVATORY</text>
+<text x="390" y="49" class="ui ink small" font-weight="650">Incident Operations</text><text x="550" y="49" class="ui muted small">Benchmarks &amp; ML</text><text x="718" y="49" class="ui muted small">Drift &amp; Log Lab</text><text x="860" y="49" class="ui muted small">Audit Trail &amp; Logs</text>
+<rect x="1260" y="23" width="144" height="36" rx="4" fill="#e8e3d8"/><text x="1280" y="46" class="ui ink small" font-weight="650">VIEWER  /  READ ONLY</text>
+<text x="46" y="130" class="ui muted cap">SERVICE SITUATION REPORT   /   LIVE STATUS</text>
+<circle cx="54" cy="172" r="7" fill="#87978c"/><text x="74" y="180" class="ui muted" font-size="17" font-weight="700">UNKNOWN — waiting for current API reading</text>
+<text x="46" y="239" class="ui ink h1">Service summary is</text><text x="46" y="286" class="ui ink h1">waiting for live data.</text>
+<text x="48" y="326" class="ui muted body">Cause, impact, and start time appear only when present in the service response.</text>
+<path d="M48 390H920" stroke="#d6d0c2"/><text x="50" y="421" class="ui muted cap">LIVE PULSE  /  API HEALTH</text>
+<path d="M50 488H920" fill="none" stroke="#aab8aa" stroke-width="2" stroke-dasharray="4 7"/>
+<path d="M50 532H920" stroke="#d6d0c2"/><text x="50" y="560" class="ui muted tiny">Pulse will render from live telemetry; line is unpopulated in this concept.</text>
+<rect x="48" y="598" width="872" height="247" rx="3" class="panel"/><text x="72" y="635" class="ui ink h2">Incident flight recorder</text><text x="72" y="658" class="ui muted small">Read-only operational events, in recorded order</text>
+<path d="M91 697V806" stroke="#aab8aa" stroke-width="2"/><circle cx="91" cy="704" r="7" fill="#fbf8f0" stroke="#87978c" stroke-width="2"/><circle cx="91" cy="752" r="7" fill="#fbf8f0" stroke="#87978c" stroke-width="2"/><circle cx="91" cy="800" r="7" fill="#fbf8f0" stroke="#87978c" stroke-width="2"/>
+<text x="116" y="709" class="ui ink small" font-weight="650">Detection</text><text x="815" y="709" class="mono muted tiny">time from event</text>
+<text x="116" y="757" class="ui ink small" font-weight="650">Diagnosis and evidence</text><text x="815" y="757" class="mono muted tiny">time from event</text>
+<text x="116" y="805" class="ui ink small" font-weight="650">Recovery verification</text><text x="815" y="805" class="mono muted tiny">time from event</text>
+<rect x="956" y="130" width="436" height="715" rx="3" class="panel"/><text x="986" y="170" class="ui muted cap">LIVE SERVICE SIGNALS</text>
+<text x="986" y="219" class="ui ink h2">Golden signals</text><path d="M986 238H1360" class="rule"/>
+<text x="986" y="277" class="ui muted small">API p95 latency</text><text x="1318" y="280" class="mono ink num">—</text><text x="986" y="299" class="ui muted tiny">Not available until telemetry responds</text><path d="M986 320H1360" class="rule"/>
+<text x="986" y="358" class="ui muted small">5xx error rate</text><text x="1318" y="362" class="mono ink num">—</text><text x="986" y="384" class="ui muted tiny">Not available until telemetry responds</text><path d="M986 406H1360" class="rule"/>
+<text x="986" y="443" class="ui ink h2">Dependency path</text>
+<rect x="986" y="466" width="90" height="43" rx="2" fill="#e9eee6" stroke="#93aa96"/><text x="1008" y="493" class="mono ink small">API</text><path d="M1077 488H1125" stroke="#829488" stroke-width="2"/><path d="M1118 482l8 6-8 6" fill="none" stroke="#829488" stroke-width="2"/>
+<rect x="1090" y="466" width="105" height="43" rx="2" fill="#f1f3ee" stroke="#a8b4a9"/><text x="1102" y="493" class="mono ink small">DATABASE</text><rect x="1208" y="466" width="105" height="43" rx="2" fill="#f1f3ee" stroke="#a8b4a9"/><text x="1220" y="493" class="mono ink small">CACHE</text><text x="986" y="535" class="ui muted tiny">API dependencies known to the health check; status awaits API.</text>
+<text x="986" y="587" class="ui ink h2">Recommended remediation</text><path d="M986 602H1360" class="rule"/><text x="986" y="632" class="ui ink small" font-weight="650">Candidate details from latest proposal</text><text x="986" y="657" class="ui muted tiny">Action and predicted recovery are shown when available.</text>
+<rect x="986" y="679" width="374" height="48" rx="2" fill="#eee9dd"/><text x="1002" y="708" class="ui ink small" font-weight="700">▣  OPERATOR APPROVAL REQUIRED</text>
+<text x="986" y="776" class="ui muted tiny">Presentation mode  [Enter fullscreen]</text><text x="986" y="808" class="ui muted tiny">No action controls in Viewer mode</text>
+<text x="46" y="876" class="ui muted tiny">CONCEPT REFERENCE · VALUES MARKED “—” MUST COME FROM THE EXISTING API · NO SAMPLE INCIDENT FABRICATED</text>
+</svg>
