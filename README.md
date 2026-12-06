@@ -218,7 +218,7 @@ How to read this block (fixed rules, independent of the numbers):
 - `oracle` reads the injected fault and is an upper bound, never a deployable policy; a drop in `oracle` would mean the benchmark itself is broken.
 - Success on the first attempt is not defined for two-action scenarios (one action can never suffice), so those are excluded from first-attempt columns.
 - Credit assignment: UCB and the retrained ML learn from end-to-end verified outcomes, so a correct first fix in a two-fault incident is recorded as a failure.
-- Everything still runs on scripted, in-process faults; see Limitations.
+- Faults are injected into the running service and recovery is verified with real HTTP probes; see Limitations.
 
 <!-- END:HARD -->
 
