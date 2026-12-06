@@ -2,7 +2,7 @@
 
 Inventory of the current static console (`frontend/index.html`, `auth.js`, and `ui-fx.js`) before redesign. The signed-in role comes from the API login/session; the frontend does not provide a role override. Backend authorization remains authoritative.
 
-**Verification status:** baseline inventory only. Evidence cells are intentionally pending until after the redesign, when screenshots and interaction checks will be attached here. A role is marked “hidden” only where the current frontend hides the widget/control for that role.
+**Verification status:** inventory and presentation implementation complete; per-row browser evidence remains pending. Cells stay unchecked until screenshots or interaction tests verify each role and state; conceptual reference SVGs are not counted as verification evidence. A role is marked “hidden” only where the current frontend hides the widget/control for that role.
 
 ## Shared shell and authentication
 
@@ -10,7 +10,7 @@ Inventory of the current static console (`frontend/index.html`, `auth.js`, and `
 |---|---|---|---|---|---|---|
 | Sign-in overlay | Username/password form; loading submit; invalid credentials and API-unreachable error; successful login reloads console. | Same | Same | Same | `POST /api/auth/login`; `frontend/auth.js` | ⬜ pending |
 | Session / identity | Stores session in sessionStorage; `GET /api/auth/me` fallback; 401 clears session and returns to login. | Same | Same | Same | `/api/auth/me`; `auth.js` | ⬜ pending |
-| Sidebar brand and navigation | Persistent desktop sidebar; mobile sticky horizontal nav. Four tabs: Incident Ops, Benchmarks & ML, Drift & Log Lab, Audit & Logs. | All tabs | All tabs | All tabs | Client-side tab switch; `index.html` | ⬜ pending |
+| Brand and navigation | Desktop navigation; Viewer uses horizontal top navigation, Operator/Admin use forest rail; compact horizontal navigation on mobile. Four tabs: Incident Operations, Benchmarks & ML, Drift & Log Lab, Audit Trail & Logs. | All tabs | All tabs | All tabs | Client-side tab switch; `index.html`, role CSS | ⬜ browser evidence pending |
 | External links / sound | Grafana, Prometheus, FastAPI docs links; UI sound toggle. | Visible | Visible | Visible | Links to local services; local Web Audio only | ⬜ pending |
 | User chip and sign out | Username, backend role badge, avatar initial, sign-out button. | Visible | Visible | Visible | Session identity; `auth.js`, `ui-fx.js` | ⬜ pending |
 | Role banner / locked action feedback | Viewer and Operator get explanatory banner. Admin currently has no role banner. Inaccessible actions are hidden or marked locked and blocked in capture phase with a role explanation. | Read-only banner; controls hidden | Operator banner; admin controls hidden; R2 execution requires press-and-hold | Fault/benchmark controls available | Role from `/api/auth/me`; backend still authorizes | ⬜ pending |
