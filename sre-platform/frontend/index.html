@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SRE-AGENT Â· Autonomous Operations Console</title>
+  <title>SRE-AGENT &#xb7; Autonomous Operations Console</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231F3D36'/%3E%3Cpath d='M5 17h5l3-7 5 13 3-6h6' fill='none' stroke='%23C3DBCE' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <style>
     /* =====================================================================================
@@ -331,6 +331,7 @@
     .kpi-value.flash { animation: valFlash 0.6s var(--ease-out); }
     @keyframes valFlash { 0% { opacity: 0.3; transform: translateY(6px) scale(0.96); filter: blur(2px); } 100% { opacity: 1; transform: none; filter: none; } }
     .kpi-sub { font-size: 11.5px; color: var(--muted); }
+    .kpi-sub:empty, .card-sub:empty { display: none; }
 
     /* ------------------------------- Grids ------------------------------- */
     .two-col { display: grid; grid-template-columns: 1fr 1.15fr; gap: 18px; margin-bottom: 18px; }
@@ -863,9 +864,9 @@
     </nav>
 
     <div class="sidebar-footer">
-      <a class="ext-link" href="http://localhost:3000" target="_blank" rel="noopener"><span>Grafana Dashboards</span><span>â†—</span></a>
-      <a class="ext-link" href="http://localhost:9090" target="_blank" rel="noopener"><span>Prometheus Metrics</span><span>â†—</span></a>
-      <a class="ext-link" href="http://localhost:8000/docs" target="_blank" rel="noopener"><span>FastAPI Swagger Docs</span><span>â†—</span></a>
+      <a class="ext-link" href="http://localhost:3000" target="_blank" rel="noopener"><span>Grafana Dashboards</span><span>&#x2197;</span></a>
+      <a class="ext-link" href="http://localhost:9090" target="_blank" rel="noopener"><span>Prometheus Metrics</span><span>&#x2197;</span></a>
+      <a class="ext-link" href="http://localhost:8000/docs" target="_blank" rel="noopener"><span>FastAPI Swagger Docs</span><span>&#x2197;</span></a>
       <button class="sound-toggle" id="sound-toggle" type="button">
         <span>UI Sound Effects</span>
         <strong id="sound-state">ON</strong>
@@ -880,10 +881,7 @@
         <h2 class="page-title" id="page-title">Incident Operations</h2>
         <span class="pill pill-healthy" id="top-health-pill"><span class="pulse-dot"></span><span id="top-health-text">Checking...</span></span>
       </div>
-      <div class="topbar-left">
-        <span class="pill pill-teal" id="top-model-pill">Interaction ML</span>
-        <span class="pill pill-pale">staging-local-sandbox</span>
-      </div>
+      <span id="top-model-pill" hidden></span>
     </header>
 
     <!-- TAB 1: INCIDENT OPS -->
@@ -902,48 +900,42 @@
           </select>
         </label>
         <button class="btn btn-forest" id="propose-remediation">3. Propose Fixes</button>
-        <button class="btn btn-outline" id="jump-bench" style="margin-left:auto">Benchmarks â†’</button>
+        <button class="btn btn-outline" id="jump-bench" style="margin-left:auto">Benchmarks &#x2192;</button>
       </div>
 
       <div class="stepper">
         <div class="step" id="pipe-1">
           <div class="step-top"><span>1. Detect</span><span class="step-badge">1</span></div>
-          <div class="step-sub">Prometheus + Loki Telemetry</div>
         </div>
         <div class="step" id="pipe-2">
           <div class="step-top"><span>2. Diagnose</span><span class="step-badge">2</span></div>
-          <div class="step-sub">Evidence-Grounded Root Cause</div>
         </div>
         <div class="step" id="pipe-3">
           <div class="step-top"><span>3. Predict &amp; Gate</span><span class="step-badge">3</span></div>
-          <div class="step-sub">ML / UCB + R0â€“R3 Safety Gate</div>
         </div>
         <div class="step" id="pipe-4">
           <div class="step-top"><span>4. Verify &amp; MTTR</span><span class="step-badge">4</span></div>
-          <div class="step-sub">20 Paced HTTP Probes</div>
         </div>
       </div>
 
       <div class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-label">Service Health</div>
-          <div class="kpi-value" id="health">â€”</div>
-          <div class="kpi-sub" id="dependencies">Click "1. Check Service"</div>
+          <div class="kpi-value" id="health">&#x2014;</div>
+          <div class="kpi-sub" id="dependencies"></div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">API p95 Latency</div>
-          <div class="kpi-value" id="latency">â€”</div>
-          <div class="kpi-sub">SLO target â‰¤ 216 ms</div>
+          <div class="kpi-value" id="latency">&#x2014;</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">5xx Error Rate</div>
           <div class="kpi-value" id="errors">0.00 /s</div>
-          <div class="kpi-sub">Target threshold &lt; 1%</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Active ML Predictor</div>
           <div class="kpi-value" id="active-model-badge" style="font-size:17px">Loading...</div>
-          <div class="kpi-sub" id="active-model-sub">Interaction LogisticRegression + Ridge</div>
+          <div class="kpi-sub" id="active-model-sub"></div>
         </div>
       </div>
 
@@ -953,43 +945,43 @@
           <div class="card-header">
             <div>
               <div class="card-title">Controlled Fault Injection</div>
-              <div class="card-sub" id="fault-status">Toggle any scenario to inject or clear a local fault.</div>
+              <div class="card-sub" id="fault-status"></div>
             </div>
           </div>
           <div class="fault-grid" id="fault-grid">
             <div class="fault-card" data-scenario="api_latency">
               <div class="fault-top">
-                <div><div class="fault-name">API Latency</div><div class="fault-tag">+2000ms Â· api</div></div>
+                <div><div class="fault-name">API Latency</div><div class="fault-tag">+2000ms &#xb7; api</div></div>
                 <label class="switch"><input type="checkbox" data-toggle-fault="api_latency"><span class="slider"></span></label>
               </div>
             </div>
             <div class="fault-card" data-scenario="database_unavailable">
               <div class="fault-top">
-                <div><div class="fault-name">Database Unavailable</div><div class="fault-tag">HTTP 503 Â· database</div></div>
+                <div><div class="fault-name">Database Unavailable</div><div class="fault-tag">HTTP 503 &#xb7; database</div></div>
                 <label class="switch"><input type="checkbox" data-toggle-fault="database_unavailable"><span class="slider"></span></label>
               </div>
             </div>
             <div class="fault-card" data-scenario="cache_unavailable">
               <div class="fault-top">
-                <div><div class="fault-name">Cache Outage</div><div class="fault-tag">HTTP 503 Â· cache</div></div>
+                <div><div class="fault-name">Cache Outage</div><div class="fault-tag">HTTP 503 &#xb7; cache</div></div>
                 <label class="switch"><input type="checkbox" data-toggle-fault="cache_unavailable"><span class="slider"></span></label>
               </div>
             </div>
             <div class="fault-card" data-scenario="api_error_spike">
               <div class="fault-top">
-                <div><div class="fault-name">API Error Spike</div><div class="fault-tag">HTTP 500 Â· api</div></div>
+                <div><div class="fault-name">API Error Spike</div><div class="fault-tag">HTTP 500 &#xb7; api</div></div>
                 <label class="switch"><input type="checkbox" data-toggle-fault="api_error_spike"><span class="slider"></span></label>
               </div>
             </div>
             <div class="fault-card" data-scenario="partial_cache_degradation">
               <div class="fault-top">
-                <div><div class="fault-name">Partial Cache Degradation</div><div class="fault-tag">Hard Â· R1 flushable</div></div>
+                <div><div class="fault-name">Partial Cache Degradation</div><div class="fault-tag">Hard &#xb7; R1 flushable</div></div>
                 <label class="switch"><input type="checkbox" data-toggle-fault="partial_cache_degradation"><span class="slider"></span></label>
               </div>
             </div>
             <div class="fault-card" data-scenario="compound_db_latency">
               <div class="fault-top">
-                <div><div class="fault-name">Compound DB + Latency</div><div class="fault-tag">Held-Out Â· multi-signal</div></div>
+                <div><div class="fault-name">Compound DB + Latency</div><div class="fault-tag">Held-Out &#xb7; multi-signal</div></div>
                 <label class="switch"><input type="checkbox" data-toggle-fault="compound_db_latency"><span class="slider"></span></label>
               </div>
             </div>
@@ -1001,15 +993,14 @@
           <div class="card-header">
             <div>
               <div class="card-title">Ranked Remediation Candidates &amp; Safety Gate</div>
-              <div class="card-sub">ML success probability, R0â€“R3 blast-radius gate, and atomic execution.</div>
             </div>
           </div>
           <div class="cand-list" id="candidates-list">
-            <div class="card-sub" style="padding:18px 0">Inject a fault and click <strong>3. Propose Fixes</strong> to score candidate actions.</div>
+            <div class="card-sub" style="padding:18px 0">No candidates yet.</div>
           </div>
           <div class="probe-box">
             <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px">
-              <strong>Latest Recovery Verification (20 Paced HTTP Probes)</strong>
+              <strong>Latest Recovery Verification</strong>
               <span id="verification-summary" style="font-family:var(--mono);color:var(--muted)">Waiting for execution</span>
             </div>
             <div class="probe-strip" id="probe-strip"></div>
@@ -1023,7 +1014,6 @@
           <div class="card-header">
             <div>
               <div class="card-title">AI Root-Cause Diagnosis &amp; Evidence Citations</div>
-              <div class="card-sub">Schema-validated diagnosis with unverified citations automatically stripped.</div>
             </div>
           </div>
           <div id="diagnosis-card">
@@ -1035,17 +1025,17 @@
           <div class="card-header">
             <div>
               <div class="card-title">Diagnosis Calibration &amp; Cumulative Regret</div>
-              <div class="card-sub" id="small-sample-banner">Loading diagnosis evaluation metrics...</div>
+              <div class="card-sub" id="small-sample-banner"></div>
             </div>
           </div>
           <div class="mini-grid">
-            <div class="mini-tile"><div class="k">Diagnosis Runs (N)</div><div class="v" id="eval-n">â€”</div></div>
-            <div class="mini-tile"><div class="k">Accuracy (95% Wilson CI)</div><div class="v" id="eval-acc">â€”</div></div>
-            <div class="mini-tile"><div class="k">Brier Score</div><div class="v" id="eval-brier">â€”</div></div>
-            <div class="mini-tile"><div class="k">Cumulative Regret</div><div class="v" id="eval-regret">â€”</div></div>
+            <div class="mini-tile"><div class="k">Diagnosis Runs (N)</div><div class="v" id="eval-n">&#x2014;</div></div>
+            <div class="mini-tile"><div class="k">Accuracy (95% Wilson CI)</div><div class="v" id="eval-acc">&#x2014;</div></div>
+            <div class="mini-tile"><div class="k">Brier Score</div><div class="v" id="eval-brier">&#x2014;</div></div>
+            <div class="mini-tile"><div class="k">Cumulative Regret</div><div class="v" id="eval-regret">&#x2014;</div></div>
           </div>
           <button class="btn btn-outline" id="toggle-features" style="width:100%;justify-content:space-between">
-            <span>Pre-Action Telemetry Features</span><span>â–¾</span>
+            <span>Pre-Action Telemetry Features</span><span>&#x25be;</span>
           </button>
           <div class="drawer" id="features-drawer">
             <pre class="console-box" id="feature-vector" style="max-height:180px">No diagnosis run yet.</pre>
@@ -1061,14 +1051,14 @@
         <label class="select-wrap">
           <span>Repeats / scenario</span>
           <select id="benchmark-run-count">
-            <option value="1">1 Â· smoke</option>
-            <option value="2">2 Â· quick</option>
-            <option value="5">5 Â· medium</option>
-            <option value="15">15 Â· full</option>
+            <option value="1">1 &#xb7; smoke</option>
+            <option value="2">2 &#xb7; quick</option>
+            <option value="5">5 &#xb7; medium</option>
+            <option value="15">15 &#xb7; full</option>
           </select>
         </label>
         <button class="btn btn-forest" id="run-benchmark-suite">Run Comparison Suite</button>
-        <button class="btn btn-sage" id="refresh-benchmark" style="margin-left:auto">â†» Refresh Results</button>
+        <button class="btn btn-sage" id="refresh-benchmark" style="margin-left:auto">&#x21bb; Refresh Results</button>
       </div>
 
       <div class="bench-progress" id="bench-progress">
@@ -1082,24 +1072,24 @@
       <div class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-label">Baseline (Naive)</div>
-          <div class="kpi-value" id="wk4-acc">â€”</div>
-          <div class="kpi-sub" id="wk4-mttr">â€”</div>
+          <div class="kpi-value" id="wk4-acc">&#x2014;</div>
+          <div class="kpi-sub" id="wk4-mttr">&#x2014;</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">ML-Guided Policy</div>
-          <div class="kpi-value" id="wk5-acc">â€”</div>
-          <div class="kpi-sub" id="wk5-mttr">â€”</div>
+          <div class="kpi-value" id="wk5-acc">&#x2014;</div>
+          <div class="kpi-sub" id="wk5-mttr">&#x2014;</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Class Balance</div>
-          <div class="kpi-value" id="class-bal" style="font-size:19px">â€”</div>
+          <div class="kpi-value" id="class-bal" style="font-size:19px">&#x2014;</div>
           <div class="prob-bar-bg" style="margin:6px 0"><div class="prob-bar-fill" id="class-bal-bar" style="width:50%"></div></div>
-          <div class="kpi-sub" id="class-weights">â€”</div>
+          <div class="kpi-sub" id="class-weights">&#x2014;</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Predictor ROC-AUC &amp; Brier</div>
-          <div class="kpi-value" id="ml-auc-brier" style="font-size:18px">â€”</div>
-          <div class="kpi-sub" id="ml-prf">â€”</div>
+          <div class="kpi-value" id="ml-auc-brier" style="font-size:18px">&#x2014;</div>
+          <div class="kpi-sub" id="ml-prf">&#x2014;</div>
         </div>
       </div>
 
@@ -1108,13 +1098,13 @@
         <div class="card-header">
           <div>
             <div class="card-title">Experience Learning &amp; Policy Evaluation</div>
-            <div class="card-sub" id="wk67-status">Loading balanced policy comparison...</div>
+            <div class="card-sub" id="wk67-status"></div>
           </div>
         </div>
         <div id="wk67-leaderboard"></div>
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid #EEF2EC">
-          <span class="pill pill-pale" id="wk6-regret-pill">Estimated Cumulative Regret: <strong id="wk6-regret" style="margin-left:4px">â€”</strong> (empirical, non-counterfactual)</span>
-          <button class="btn btn-forest" id="toggle-holdout" type="button">View Held-Out Model Metrics JSON â–¾</button>
+          <span class="pill pill-pale" id="wk6-regret-pill">Estimated Cumulative Regret: <strong id="wk6-regret" style="margin-left:4px">&#x2014;</strong> (empirical, non-counterfactual)</span>
+          <button class="btn btn-forest" id="toggle-holdout" type="button">View Held-Out Model Metrics JSON &#x25be;</button>
         </div>
         <div class="drawer" id="holdout-drawer">
           <div class="six-grid" id="holdout-tiles"></div>
@@ -1131,7 +1121,6 @@
         <div class="card-header">
           <div>
             <div class="card-title">Outcome Predictor Calibration Curve</div>
-            <div class="card-sub">Predicted Recovery Probability vs. Observed Recovery Rate (5 Probability Bins)</div>
           </div>
           <div style="display:flex;gap:12px;font-size:12px;font-weight:600">
             <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:var(--sage)"></span>Predicted %</span>
@@ -1152,22 +1141,20 @@
           <div class="card-header">
             <div>
               <div class="card-title">Non-Stationary Regime Drift (Discounted UCB1)</div>
-              <div class="card-sub">Live call to <code>GET /api/evaluation/drift-demo</code> comparing fair updating baselines.</div>
             </div>
             <button class="btn btn-forest" id="run-drift-btn">Run Drift Demo</button>
           </div>
-          <div id="drift-output" class="card-sub">Click <strong>Run Drift Demo</strong> to simulate mid-run production drift.</div>
+          <div id="drift-output" class="card-sub">Not run yet.</div>
         </div>
 
         <div class="card">
           <div class="card-header">
             <div>
               <div class="card-title">Synthetic Multi-Stack Log Parser</div>
-              <div class="card-sub">Live call to <code>POST /api/diagnosis/replay-synthetic-logs</code> (Nginx/Postgres/Redis + noise).</div>
             </div>
             <button class="btn btn-sage" id="run-replay-btn">Evaluate Log Fixtures</button>
           </div>
-          <div id="replay-output" class="card-sub">Click <strong>Evaluate Log Fixtures</strong> to test regex extraction over noisy multi-stack logs.</div>
+          <div id="replay-output" class="card-sub">Not run yet.</div>
         </div>
       </div>
     </section>
@@ -1177,8 +1164,7 @@
       <div class="card" style="margin-bottom:18px">
         <div class="card-header">
           <div>
-            <div class="card-title">Remediation Runs &amp; R0â€“R3 Safety Audit Trail</div>
-            <div class="card-sub">Full-width auditable record of executed actions, gate decisions, and verified MTTR.</div>
+            <div class="card-title">Remediation Runs &amp; R0&#x2013;R3 Safety Audit Trail</div>
           </div>
           <div class="chip-group" id="policy-filter-chips">
             <button class="chip active" data-pfilter="all">All</button>
@@ -1206,7 +1192,6 @@
           <div class="card-header">
             <div>
               <div class="card-title">Incident Timeline &amp; Audit Events</div>
-              <div class="card-sub">Chronological incident resolution history.</div>
             </div>
             <div class="chip-group" id="tl-filter-chips">
               <button class="chip active" data-tfilter="all">All</button>
@@ -1223,7 +1208,6 @@
           <div class="card-header">
             <div>
               <div class="card-title">Structured Application &amp; Fault Logs</div>
-              <div class="card-sub">Loki + PostgreSQL live stream</div>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
               <input class="search-input" id="log-search" type="text" placeholder="Filter logs..." />
@@ -1247,6 +1231,9 @@
   <script>
   (() => {
     const api = "http://localhost:8000";
+    // Escape API-provided text before it goes into innerHTML.
+    const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const nice = (v) => String(v || "").replace(/_/g, " ");
     const headers = window.sreAuth.headers;   // session token from auth.js (login form); no secret is stored in this file
 
     // --- Subtle Web Audio UI Sound Synthesizer (100% offline, zero external files) ---
@@ -1313,7 +1300,7 @@
         if (!el) continue;
         el.classList.remove("active", "done");
         const badge = el.querySelector(".step-badge");
-        if (i < stage) { el.classList.add("done"); badge.textContent = "âœ“"; }
+        if (i < stage) { el.classList.add("done"); badge.textContent = "\u2713"; }
         else if (i === stage) { el.classList.add("active"); badge.textContent = String(i); }
         else { badge.textContent = String(i); }
       }
@@ -1397,14 +1384,14 @@
         const d = await r.json();
         const ok = r.ok && d.status === "healthy";
         flashVal("health", ok ? "200 OK" : "503 Degraded");
-        document.getElementById("dependencies").textContent = `DB: ${d.database || "unknown"} Â· Cache: ${d.cache || "unknown"}`;
+        document.getElementById("dependencies").textContent = [d.database && d.database !== "ok" ? `DB ${d.database}` : "", d.cache && d.cache !== "ok" ? `Cache ${d.cache}` : ""].filter(Boolean).join(" \u00b7 ");
         const pill = document.getElementById("top-health-pill");
         pill.className = "pill " + (ok ? "pill-healthy" : "pill-degraded");
-        document.getElementById("top-health-text").textContent = ok ? "200 OK Â· Healthy" : "503 Â· Degraded";
+        document.getElementById("top-health-text").textContent = ok ? "200 OK \u00b7 Healthy" : "503 \u00b7 Degraded";
         await fetch(`${api}/api/summary`, { headers }).catch(() => {});
         await refreshTelemetry();
         setStage(1);
-        toast(ok ? "Service healthy (DB & Redis OK)" : "Service degraded â€” ready for diagnosis", !ok);
+        toast(ok ? "Service healthy (DB & Redis OK)" : "Service degraded \u2014 ready for diagnosis", !ok);
       } catch (e) {
         flashVal("health", "Unreachable");
         toast(`Health check failed: ${e.message}`, true);
@@ -1418,16 +1405,16 @@
       const cites = Array.isArray(diag.evidence_refs) ? diag.evidence_refs : [];
       document.getElementById("diagnosis-card").innerHTML = `
         <div class="diag-banner">
-          <div style="font-size:14.5px;font-weight:700;color:var(--forest)">${rc.cause || diag.summary || "Diagnosis complete"}</div>
+          <div style="font-size:14.5px;font-weight:700;color:var(--forest)">${esc(rc.cause || diag.summary || "Diagnosis complete")}</div>
           <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-            <span class="pill pill-teal">Component: ${rc.component || "unknown"}</span>
+            <span class="pill pill-teal">Component: ${esc(rc.component || "unknown")}</span>
             <span class="pill pill-healthy">${Math.round((rc.confidence || 0) * 100)}% Confidence</span>
-            <span class="pill pill-pale">${diag.source || "evidence-grounded"}</span>
+            <span class="pill pill-pale">${esc(diag.source || "evidence-grounded")}</span>
           </div>
         </div>
         <div style="font-size:12px;font-weight:700;color:var(--forest);margin-bottom:6px">Verified Evidence Citations (${cites.length})</div>
         <ul class="cite-list">
-          ${cites.length ? cites.map((c) => `<li class="cite-item"><span style="color:var(--sage);font-weight:700">âœ“</span><span>${typeof c === "string" ? c : JSON.stringify(c)}</span></li>`).join("") : '<li class="cite-item">No fault evidence refs active (nominal state)</li>'}
+          ${cites.length ? cites.map((c) => `<li class="cite-item"><span style="color:var(--sage);font-weight:700">\u2713</span><span>${esc(typeof c === "string" ? c : JSON.stringify(c))}</span></li>`).join("") : '<li class="cite-item">No fault evidence refs active (nominal state)</li>'}
         </ul>
       `;
       if (features) {
@@ -1442,9 +1429,10 @@
       try {
         const res = await fetch(`${api}/api/diagnose`, { method: "POST", headers, body: JSON.stringify({ use_live_llm: true }) });
         const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || `HTTP ${res.status}`);
         renderDiagnosis(d.diagnosis || d, d.extracted_features);
         setStage(2);
-        await refreshDiagnosisEvaluation();
+        await refreshWeek3Evaluation();
         playTone("success");
         toast("AI diagnosis complete with verified evidence");
       } catch (e) {
@@ -1457,25 +1445,25 @@
     function renderCandidates(remediationId, candidates, chosenId) {
       const wrap = document.getElementById("candidates-list");
       wrap.innerHTML = candidates.map((c) => {
-        const risk = c.risk_level || "R1";
+        const risk = /^R[0-3]$/.test(c.risk_level) ? c.risk_level : "R1";
         const allowed = c.safety_gate && c.safety_gate.allowed;
         const prob = Math.round((c.predicted_success_probability || 0) * 100);
-        const mttr = c.predicted_mttr_seconds != null ? `${Number(c.predicted_mttr_seconds).toFixed(1)}s` : "â€”";
+        const mttr = c.predicted_mttr_seconds != null ? `${Number(c.predicted_mttr_seconds).toFixed(1)}s` : "\u2014";
         const isRec = c.action_id === chosenId;
         return `
           <div class="cand-row ${isRec ? "recommended" : ""}">
             <span class="risk-badge risk-${risk}">${risk}</span>
             <div>
-              <div class="cand-title">${c.action_id} ${isRec ? '<span class="pill pill-healthy" style="padding:2px 7px;font-size:10px;margin-left:4px">RECOMMENDED</span>' : ""}</div>
-              <div class="cand-meta">Target: ${c.target_component || "api"} Â· Est. MTTR: ${mttr}</div>
+              <div class="cand-title">${esc(c.action_id)} ${isRec ? '<span class="pill pill-healthy" style="padding:2px 7px;font-size:10px;margin-left:4px">RECOMMENDED</span>' : ""}</div>
+              <div class="cand-meta">Target: ${esc(c.target_component || "api")} \u00b7 Est. MTTR: ${mttr}</div>
             </div>
             <div>
               <div style="display:flex;justify-content:space-between;font-size:11.5px;font-family:var(--mono)"><span>Prob</span><strong>${prob}%</strong></div>
               <div class="prob-bar-bg"><div class="prob-bar-fill" style="width:${prob}%;background:${risk === "R3" ? "var(--alert)" : (isRec ? "var(--sage)" : "var(--teal)")}"></div></div>
             </div>
             ${allowed
-              ? `<button class="btn btn-forest" data-exec-id="${remediationId}" data-exec-action="${c.action_id}">Approve &amp; Execute</button>`
-              : `<button class="btn btn-blocked" disabled>ðŸ”’ R3 Blocked</button>`
+              ? `<button class="btn btn-forest" data-exec-id="${esc(remediationId)}" data-exec-action="${esc(c.action_id)}">Approve &amp; Execute</button>`
+              : `<button class="btn btn-blocked" disabled><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>R3 Blocked</button>`
             }
           </div>
         `;
@@ -1527,7 +1515,7 @@
         const okProbes = d.verification ? (20 - (d.verification.http_5xx_count || 0)) : (ok ? 20 : 0);
         animateProbes(okProbes, 20);
         document.getElementById("verification-summary").textContent =
-          `${ok ? "VERIFIED RECOVERED" : d.outcome_status.toUpperCase()} Â· ${okProbes}/20 OK Â· MTTR ${d.actual_mttr_seconds != null ? Number(d.actual_mttr_seconds).toFixed(2) + "s" : "â€”"}`;
+          `${ok ? "VERIFIED RECOVERED" : d.outcome_status.toUpperCase()} \u00b7 ${okProbes}/20 OK \u00b7 MTTR ${d.actual_mttr_seconds != null ? Number(d.actual_mttr_seconds).toFixed(2) + "s" : "\u2014"}`;
         setStage(4);
         playTone(ok ? "success" : "alert");
         toast(ok ? `Recovered via ${actionId} (${okProbes}/20 probes OK)` : `Remediation ${d.outcome_status}`, !ok);
@@ -1538,7 +1526,7 @@
             cb.closest(".fault-card").classList.remove("fault-active");
           });
         }
-        await Promise.all([refreshTelemetry(), refreshRemediationEvaluation(), refreshTimeline(), refreshLogs()]);
+        await Promise.all([refreshTelemetry(), refreshWeek45Evaluation(), refreshTimeline(), refreshLogs()]);
       } catch (e) {
         playTone("block");
         toast(`Execution failed: ${e.message}`, true);
@@ -1600,7 +1588,7 @@
           body: JSON.stringify({ baseline_runs_per_scenario: 2, ml_runs_per_scenario: 1, exploration_runs_per_scenario: 2 }),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        await Promise.all([refreshRemediationEvaluation(), refreshBanditEvaluation()]);
+        await Promise.all([refreshWeek45Evaluation(), refreshWeek67Evaluation()]);
         playTone("success");
         toast("training suite completed!");
       } catch (e) {
@@ -1622,7 +1610,7 @@
           body: JSON.stringify({ runs_per_scenario: reps, include_llm_only: false, include_held_out: true, include_extra_baselines: true, export_csv: true }),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        await Promise.all([refreshBanditEvaluation(), refreshRemediationEvaluation(), refreshTimeline()]);
+        await Promise.all([refreshWeek67Evaluation(), refreshWeek45Evaluation(), refreshTimeline()]);
         playTone("success");
         toast(`Comparison suite complete (${reps} reps/scenario)`);
       } catch (e) {
@@ -1634,8 +1622,8 @@
 
     document.getElementById("refresh-benchmark").addEventListener("click", () => {
       playTone("click");
-      refreshBanditEvaluation();
-      refreshRemediationEvaluation();
+      refreshWeek67Evaluation();
+      refreshWeek45Evaluation();
     });
 
     // --- Calibration SVG + Paired Bars ---
@@ -1673,7 +1661,7 @@
       barsWrap.innerHTML = curve.map((b) => {
         const p = b.mean_predicted_prob != null ? Math.round(b.mean_predicted_prob * 100) : 0;
         const a = b.actual_success_rate != null ? Math.round(b.actual_success_rate * 100) : 0;
-        const g = b.calibration_gap != null ? `${(b.calibration_gap * 100).toFixed(1)}%` : "â€”";
+        const g = b.calibration_gap != null ? `${(b.calibration_gap * 100).toFixed(1)}%` : "\u2014";
         return `
           <div class="cal-row">
             <strong style="font-family:var(--mono)">${b.bin}</strong>
@@ -1689,7 +1677,7 @@
     }
 
     // --- Evaluation Loaders ---
-    async function refreshRemediationEvaluation() {
+    async function refreshWeek45Evaluation() {
       try {
         const res = await fetch(`${api}/api/evaluation/remediation`, { headers });
         const d = await res.json();
@@ -1698,9 +1686,9 @@
         const cb = d.class_imbalance || {};
         const ml = d.ml_model || d.model_metrics || {};
 
-        flashVal("wk4-acc", wk4.success_rate != null ? `${(wk4.success_rate * 100).toFixed(1)}% (${wk4.count || 0})` : "â€”");
+        flashVal("wk4-acc", wk4.success_rate != null ? `${(wk4.success_rate * 100).toFixed(1)}% (${wk4.count || 0})` : "\u2014");
         document.getElementById("wk4-mttr").textContent = wk4.mean_mttr_seconds != null ? `Mean MTTR: ${Number(wk4.mean_mttr_seconds).toFixed(2)}s` : "No runs yet";
-        flashVal("wk5-acc", wk5.success_rate != null ? `${(wk5.success_rate * 100).toFixed(1)}% (${wk5.count || 0})` : "â€”");
+        flashVal("wk5-acc", wk5.success_rate != null ? `${(wk5.success_rate * 100).toFixed(1)}% (${wk5.count || 0})` : "\u2014");
         document.getElementById("wk5-mttr").textContent = wk5.mean_mttr_seconds != null ? `Mean MTTR: ${Number(wk5.mean_mttr_seconds).toFixed(2)}s` : "No runs yet";
 
         const sCnt = cb.success_count || 0, fCnt = cb.failure_count || 0;
@@ -1714,9 +1702,9 @@
         if (ml.model_version) {
           document.getElementById("active-model-badge").textContent = ml.model_version;
           document.getElementById("top-model-pill").textContent = ml.model_version;
-          document.getElementById("active-model-sub").textContent = `N=${ml.sample_count || 0} Â· Zero shortcut feature`;
-          document.getElementById("ml-auc-brier").textContent = `AUC ${ml.roc_auc != null ? Number(ml.roc_auc).toFixed(3) : "â€”"} Â· Brier ${ml.brier_score != null ? Number(ml.brier_score).toFixed(3) : "â€”"}`;
-          document.getElementById("ml-prf").textContent = `Precision ${Number.isFinite(ml.precision) ? (ml.precision * 100).toFixed(0) + "%" : "â€”"} Â· Recall ${Number.isFinite(ml.recall) ? (ml.recall * 100).toFixed(0) + "%" : "â€”"} Â· ECE ${ml.expected_calibration_error ?? "â€”"}`;
+          document.getElementById("active-model-sub").textContent = `N=${ml.sample_count || 0}`;
+          document.getElementById("ml-auc-brier").textContent = `AUC ${ml.roc_auc != null ? Number(ml.roc_auc).toFixed(3) : "\u2014"} \u00b7 Brier ${ml.brier_score != null ? Number(ml.brier_score).toFixed(3) : "\u2014"}`;
+          document.getElementById("ml-prf").textContent = `Precision ${Number.isFinite(ml.precision) ? (ml.precision * 100).toFixed(0) + "%" : "\u2014"} \u00b7 Recall ${Number.isFinite(ml.recall) ? (ml.recall * 100).toFixed(0) + "%" : "\u2014"} \u00b7 ECE ${ml.expected_calibration_error ?? "\u2014"}`;
           renderCalibration(ml.calibration_curve);
         }
 
@@ -1736,12 +1724,12 @@
         const ok = r.outcome_status === "success";
         return `
           <tr>
-            <td><div style="font-family:var(--mono);font-size:12px;font-weight:600">${r.run_id || "â€”"}</div><div style="font-size:11px;color:var(--muted)">${(r.scenario_id || r.scenario_id_ground_truth) || ""}</div></td>
-            <td><span class="pill pill-pale" style="font-size:11px">${r.policy_mode || "â€”"}</span></td>
-            <td style="font-family:var(--mono);font-size:12px">${r.chosen_action_id || "â€”"}</td>
-            <td><span class="risk-badge risk-${r.risk_level || "R1"}">${r.risk_level || "R1"}</span></td>
-            <td style="font-family:var(--mono)">${(r.predicted_success_prob ?? r.predicted_success_probability) != null ? ((r.predicted_success_prob ?? r.predicted_success_probability) * 100).toFixed(1) + "%" : "â€”"}</td>
-            <td><span class="pill ${ok ? "pill-healthy" : "pill-degraded"}" style="padding:3px 9px;font-size:11px">${(r.outcome_status || "pending").toUpperCase()}</span> <span style="font-family:var(--mono);font-size:11.5px;margin-left:5px">${r.actual_mttr_seconds != null ? Number(r.actual_mttr_seconds).toFixed(2) + "s" : ""}</span></td>
+            <td><div style="font-family:var(--mono);font-size:12px;font-weight:600">${esc(r.run_id || "\u2014")}</div><div style="font-size:11px;color:var(--muted)">${esc((r.scenario_id || r.scenario_id_ground_truth) || "")}</div></td>
+            <td><span class="pill pill-pale" style="font-size:11px">${esc(r.policy_mode || "\u2014")}</span></td>
+            <td style="font-family:var(--mono);font-size:12px">${esc(r.chosen_action_id || "\u2014")}</td>
+            <td><span class="risk-badge risk-${/^R[0-3]$/.test(r.risk_level) ? r.risk_level : "R1"}">${/^R[0-3]$/.test(r.risk_level) ? r.risk_level : "R1"}</span></td>
+            <td style="font-family:var(--mono)">${(r.predicted_success_prob ?? r.predicted_success_probability) != null ? ((r.predicted_success_prob ?? r.predicted_success_probability) * 100).toFixed(1) + "%" : "\u2014"}</td>
+            <td><span class="pill ${ok ? "pill-healthy" : "pill-degraded"}" style="padding:3px 9px;font-size:11px">${esc((r.outcome_status || "pending").toUpperCase())}</span> <span style="font-family:var(--mono);font-size:11.5px;margin-left:5px">${r.actual_mttr_seconds != null ? Number(r.actual_mttr_seconds).toFixed(2) + "s" : ""}</span></td>
           </tr>
         `;
       }).join("");
@@ -1756,25 +1744,25 @@
       });
     });
 
-    async function refreshDiagnosisEvaluation() {
+    async function refreshWeek3Evaluation() {
       try {
         const res = await fetch(`${api}/api/evaluation/diagnosis`, { headers });
         const d = await res.json();
-        document.getElementById("small-sample-banner").textContent = d.small_sample_warning || "Diagnosis evaluation summary";
+        document.getElementById("small-sample-banner").textContent = d.accuracy_95_wilson_ci ? `N=${d.sample_count} \u00b7 95% CI ${(d.accuracy_95_wilson_ci[0]*100).toFixed(1)}\u2013${(d.accuracy_95_wilson_ci[1]*100).toFixed(1)}%` + (d.sample_count < 30 ? " \u00b7 small sample" : "") : "";
         document.getElementById("eval-n").textContent = d.sample_count ?? "0";
-        const acc = d.accuracy != null ? `${(d.accuracy * 100).toFixed(1)}%` : "â€”";
+        const acc = d.accuracy != null ? `${(d.accuracy * 100).toFixed(1)}%` : "\u2014";
         const ci = d.accuracy_95_wilson_ci ? ` [${Math.round(d.accuracy_95_wilson_ci[0]*100)}-${Math.round(d.accuracy_95_wilson_ci[1]*100)}%]` : "";
         document.getElementById("eval-acc").textContent = acc + ci;
-        document.getElementById("eval-brier").textContent = d.brier_score != null ? Number(d.brier_score).toFixed(4) : "â€”";
-        document.getElementById("eval-regret").textContent = d.cumulative_regret != null ? Number(d.cumulative_regret).toFixed(2) : "â€”";
+        document.getElementById("eval-brier").textContent = d.brier_score != null ? Number(d.brier_score).toFixed(4) : "\u2014";
+        document.getElementById("eval-regret").textContent = d.cumulative_regret != null ? Number(d.cumulative_regret).toFixed(2) : "\u2014";
       } catch (_) {}
     }
 
-    async function refreshBanditEvaluation() {
+    async function refreshWeek67Evaluation() {
       try {
         const res = await fetch(`${api}/api/evaluation/bandit`, { headers });
         const d = await res.json();
-        document.getElementById("wk67-status").textContent = `${d.total_completed_runs || 0} completed runs included Â· Balanced suite comparison`;
+        document.getElementById("wk67-status").textContent = `${d.total_completed_runs || 0} completed runs`;
         const pc = d.policy_comparison || {};
         const meta = [
           ["naive_cheapest", "Rule-based (Naive)", "#9DC4B0", "#12261F"],
@@ -1785,8 +1773,8 @@
         document.getElementById("wk67-leaderboard").innerHTML = meta.map(([key, label, bg, fg]) => {
           const item = pc[key] || { count: 0, success_rate: null, wilson_95_ci: null, mean_success_mttr_seconds: null };
           const pct = item.success_rate != null ? Math.round(item.success_rate * 1000) / 10 : 0;
-          const ci = item.wilson_95_ci ? `[${(item.wilson_95_ci[0]*100).toFixed(1)}-${(item.wilson_95_ci[1]*100).toFixed(1)}%]` : "â€”";
-          const mttr = item.mean_success_mttr_seconds != null ? `${Number(item.mean_success_mttr_seconds).toFixed(2)} s` : "â€”";
+          const ci = item.wilson_95_ci ? `[${(item.wilson_95_ci[0]*100).toFixed(1)}-${(item.wilson_95_ci[1]*100).toFixed(1)}%]` : "\u2014";
+          const mttr = item.mean_success_mttr_seconds != null ? `${Number(item.mean_success_mttr_seconds).toFixed(2)} s` : "\u2014";
           return `
             <div class="leader-row">
               <strong style="font-size:13.5px;color:var(--forest)">${label}</strong>
@@ -1805,12 +1793,12 @@
         if (ho && typeof ho === "object") {
           document.getElementById("wk7-holdout").textContent = JSON.stringify(ho, null, 2);
           document.getElementById("holdout-tiles").innerHTML = [
-            ["Samples (n)", ho.n ?? "â€”"],
-            ["Accuracy", ho.accuracy != null ? `${(ho.accuracy * 100).toFixed(1)}%` : "â€”"],
-            ["ROC-AUC", ho.roc_auc != null ? Number(ho.roc_auc).toFixed(4) : "â€”"],
-            ["Precision", ho.precision != null ? `${(ho.precision * 100).toFixed(1)}%` : "â€”"],
-            ["Recall", ho.recall != null ? `${(ho.recall * 100).toFixed(1)}%` : "â€”"],
-            ["Brier Score", ho.brier_score != null ? Number(ho.brier_score).toFixed(4) : "â€”"],
+            ["Samples (n)", ho.n ?? "\u2014"],
+            ["Accuracy", ho.accuracy != null ? `${(ho.accuracy * 100).toFixed(1)}%` : "\u2014"],
+            ["ROC-AUC", ho.roc_auc != null ? Number(ho.roc_auc).toFixed(4) : "\u2014"],
+            ["Precision", ho.precision != null ? `${(ho.precision * 100).toFixed(1)}%` : "\u2014"],
+            ["Recall", ho.recall != null ? `${(ho.recall * 100).toFixed(1)}%` : "\u2014"],
+            ["Brier Score", ho.brier_score != null ? Number(ho.brier_score).toFixed(4) : "\u2014"],
           ].map(([k, v]) => `<div class="mini-tile"><div class="k">${k}</div><div class="v" style="font-size:16px">${v}</div></div>`).join("");
         }
       } catch (_) {}
@@ -1824,6 +1812,7 @@
       try {
         const res = await fetch(`${api}/api/evaluation/drift-demo`, { headers });
         const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || `HTTP ${res.status}`);
         out.innerHTML = `
           <div class="mini-grid">
             <div class="mini-tile"><div class="k">Discounted UCB1 (post-drift)</div><div class="v">${d.discounted_ucb_phase2_successes}/${d.phase2_runs}</div></div>
@@ -1831,7 +1820,7 @@
             <div class="mini-tile"><div class="k">ML Periodic Retrain (K=${d.ml_retrain_interval})</div><div class="v">${d.ml_periodic_retrain_phase2_successes}/${d.phase2_runs}</div></div>
             <div class="mini-tile"><div class="k">UCB Switch Lag</div><div class="v">${d.ucb_phase2_failures_before_switch} failure(s)</div></div>
           </div>
-          <div class="card-sub">Selection-rule simulation (Phase 1: ${d.phase1_runs} runs, Phase 2 drift: ${d.phase2_runs} runs, gamma=${d.discount_gamma}).</div>
+          <div class="card-sub">Phase 1: ${d.phase1_runs} runs \u00b7 Phase 2: ${d.phase2_runs} runs \u00b7 gamma ${d.discount_gamma}</div>
         `;
         playTone("success");
       } catch (e) {
@@ -1846,6 +1835,7 @@
       try {
         const res = await fetch(`${api}/api/diagnosis/replay-synthetic-logs`, { method: "POST", headers, body: "{}" });
         const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || `HTTP ${res.status}`);
         out.innerHTML = `
           <div class="mini-grid">
             <div class="mini-tile"><div class="k">Synthetic Fixtures</div><div class="v">${d.incident_count} bursts</div></div>
@@ -1853,7 +1843,6 @@
             <div class="mini-tile"><div class="k">Symptom Accuracy</div><div class="v">${(d.symptom_accuracy * 100).toFixed(0)}%</div></div>
             <div class="mini-tile"><div class="k">Noise Filtered</div><div class="v">${(d.overall_noise_filtered_ratio * 100).toFixed(1)}%</div></div>
           </div>
-          <div class="card-sub">Evaluated on <code>${d.dataset}</code> (synthetic Nginx/Postgres/Redis fixtures without scripted evidence IDs).</div>
         `;
         playTone("success");
       } catch (e) {
@@ -1880,11 +1869,12 @@
         return `
           <div class="tl-item">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <span class="pill ${resolved ? "pill-healthy" : "pill-degraded"}" style="padding:2px 8px;font-size:10.5px">${(i.status || "open").toUpperCase()}</span>
-              <strong style="font-size:13px;color:var(--forest)">${i.title || i.scenario || "Incident"}</strong>
-              <span class="pill pill-pale" style="padding:2px 7px;font-size:10.5px;font-family:var(--mono)">${i.run_id || ""}</span>
+              <span class="pill ${resolved ? "pill-healthy" : "pill-degraded"}" style="padding:2px 8px;font-size:10.5px">${esc((i.status || "open").toUpperCase())}</span>
+              <strong style="font-size:13px;color:var(--forest)">${esc(nice(i.scenario_id || i.title || i.scenario) || "Incident")}</strong>
+              <span class="pill pill-pale" style="padding:2px 7px;font-size:10.5px;font-family:var(--mono)">${esc(i.run_id || "")}</span>
             </div>
-            <div style="font-size:11.5px;color:var(--muted);margin-top:5px">${i.created_at || ""} ${i.duration_seconds ? `Â· ${Number(i.duration_seconds).toFixed(1)}s` : ""}</div>
+            <div style="font-size:12px;margin-top:5px">${esc(i.description || "")}</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:5px">${esc(i.created_at || "")} ${i.duration_seconds ? `\u00b7 ${Number(i.duration_seconds).toFixed(1)}s` : ""}</div>
           </div>
         `;
       }).join("");
@@ -1921,7 +1911,7 @@
       box.innerHTML = list.map((l) => {
         const lvl = (l.level || "INFO").toUpperCase();
         const ts = (l.created_at || "").slice(11, 19);
-        return `<div class="log-line"><span style="color:#A9D0BC">[${ts}]</span> <span class="lvl-${lvl}">${lvl}</span> <span style="color:#7FC4BC">(${l.component || "api"} | ${l.evidence_id || "event"})</span> ${l.message || ""}</div>`;
+        return `<div class="log-line"><span style="color:#A9D0BC">[${esc(ts)}]</span> <span class="lvl-${/^[A-Z]+$/.test(lvl) ? lvl : "INFO"}">${esc(lvl)}</span> <span style="color:#7FC4BC">(${esc(l.component || "api")} | ${esc(l.evidence_id || "event")})</span> ${esc(l.message || "")}</div>`;
       }).join("");
     }
 
@@ -1955,7 +1945,7 @@
             const pill = document.getElementById("top-health-pill");
             if (pill) {
               pill.className = "pill " + (msg.healthy ? "pill-healthy" : "pill-degraded");
-              document.getElementById("top-health-text").textContent = msg.healthy ? "200 OK Â· Live SSE" : "Degraded Â· Live SSE";
+              document.getElementById("top-health-text").textContent = msg.healthy ? "200 OK \u00b7 Live SSE" : "Degraded \u00b7 Live SSE";
             }
           } catch (_) {}
         };
@@ -1966,9 +1956,9 @@
 
     // Initial load
     checkService();
-    refreshDiagnosisEvaluation();
-    refreshRemediationEvaluation();
-    refreshBanditEvaluation();
+    refreshWeek3Evaluation();
+    refreshWeek45Evaluation();
+    refreshWeek67Evaluation();
     refreshTimeline();
     refreshLogs();
   })();

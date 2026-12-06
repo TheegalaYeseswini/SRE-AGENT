@@ -219,8 +219,7 @@
     card.setAttribute("aria-label", "What users experience");
     card.innerHTML = `
       <div class="card-header">
-        <div><div class="card-title">What users experience</div>
-        <div class="card-sub">A user-facing view of the sample app, driven by the live fault state. Features break when a fault is injected and come back when the fix lands.</div></div>
+        <div><div class="card-title">What users experience</div></div>
         <div id="live-status" class="live-status st-wait" role="status" aria-live="polite"><span class="live-dot"></span><span id="live-status-text">Connecting...</span></div>
       </div>
       <div class="live-window">
