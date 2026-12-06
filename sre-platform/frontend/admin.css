@@ -1,12 +1,75 @@
-/* Admin: light reliability lab with a restrained graph-paper field and explicit control risk. */
-body[data-role="admin"] { background-color: #f1f4f0; background-image: linear-gradient(rgba(35,83,64,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(35,83,64,.035) 1px, transparent 1px); background-size: 24px 24px; }
-body[data-role="admin"] .main { padding-top: 20px; }
-body[data-role="admin"] .sidebar { width: 232px; min-width: 232px; }
+/* Admin: stone-green control room with copper risk accents and a tool-like fault bank. */
+body[data-role="admin"] {
+  --canvas: #eef2ee;
+  --card: #fff;
+  --border: #ccd6cf;
+  --text: #24392f;
+  --muted: #637269;
+  --forest: #1d4435;
+  --forest-deep: #16372b;
+  --sage: #276b49;
+  --sage-hover: #1d5b3c;
+  --teal: #286e70;
+  --pale-sage: #dce7de;
+  --pale-tint: #edf2ed;
+  --role-accent: #9a5734;
+  --role-accent-soft: #f4e9e2;
+  background-color: var(--canvas);
+  background-image: linear-gradient(rgba(45,78,58,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(45,78,58,.025) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+body[data-role="admin"] .sidebar { width: 232px; min-width: 232px; background: var(--forest); }
 body[data-role="admin"] .brand { border-bottom-color: rgba(237,244,239,.25); }
-body[data-role="admin"] .nav-btn.active { border-left: 2px solid #a9d4b8; }
-body[data-role="admin"] .card { border-color: #cfdad1; }
-body[data-role="admin"] .fault-grid { gap: 8px; }
-body[data-role="admin"] .fault-card { background: rgba(255,255,255,.92); }
-body[data-role="admin"] .fault-card.fault-active { outline: 1px solid #b7412d; }
+body[data-role="admin"] .brand-icon { background: #345a43; border-radius: 3px; }
+body[data-role="admin"] .nav-btn.active { background: #355642; border-left: 3px solid #d6a17f; box-shadow: none; }
+body[data-role="admin"] .nav-list.has-indicator .nav-indicator { background: #355642; border-left: 3px solid #d6a17f; }
+body[data-role="admin"] .user-avatar { background: #9a5734; box-shadow: none; border-radius: 3px; }
+body[data-role="admin"] .main { padding-top: 20px; }
+body[data-role="admin"] .topbar { border-bottom: 1px solid var(--border); padding-bottom: 11px; }
+body[data-role="admin"] .role-banner { border-left: 3px solid #a8660f; background: #fbf3e5; border-color: #e7d2ad; color: #694609; border-radius: 3px; }
+body[data-role="admin"] .card, body[data-role="admin"] .kpi-card { border-color: var(--border); border-radius: 3px; box-shadow: none; }
+body[data-role="admin"] .card-header { border-bottom: 1px solid #e1e7e1; padding-bottom: 10px; }
+body[data-role="admin"] .card-title { color: var(--forest); }
+body[data-role="admin"] .action-bar { border-radius: 3px; border-top: 2px solid var(--role-accent); }
+body[data-role="admin"] .btn { border-radius: 3px; }
+body[data-role="admin"] .btn-sage, body[data-role="admin"] .btn-teal, body[data-role="admin"] .btn-forest { background: var(--forest); }
+body[data-role="admin"] .step { border-radius: 3px; }
+body[data-role="admin"] .step.active { background: #edf3ed; box-shadow: inset 0 -2px var(--role-accent); transform: none; }
+body[data-role="admin"] .step.active::after { animation: none; background: var(--role-accent); }
+body[data-role="admin"] .step.active .step-badge { background: var(--role-accent); animation: none; }
+body[data-role="admin"] .step.done { border-color: #a8c5ad; }
+body[data-role="admin"] #tab-ops .two-col { grid-template-columns: minmax(370px, .85fr) minmax(0, 1.15fr); gap: 12px; }
+body[data-role="admin"] #tab-ops .two-col-equal { gap: 12px; }
+body[data-role="admin"] #tab-ops .two-col > .card:first-child { border-top: 3px solid #7b8b5e; }
+body[data-role="admin"] .fault-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+body[data-role="admin"] .fault-card { min-height: 78px; border-radius: 3px; padding: 10px 11px; background: #f9fbf9; box-shadow: none; }
+body[data-role="admin"] .fault-card:hover { transform: none; border-color: var(--role-accent); }
+body[data-role="admin"] .fault-name { color: var(--forest); font-size: 12px; }
+body[data-role="admin"] .fault-tag { font-size: 10px; }
+body[data-role="admin"] .fault-card.fault-active { outline: 1px solid #b7412d; background: #fff1ed; border-color: #b7412d; }
+body[data-role="admin"] .fault-card.fault-active::after { content: "ACTIVE · LOCAL"; color: #8f2d20; font: 700 9px var(--mono); letter-spacing: .04em; }
+body[data-role="admin"] .switch { width: 42px; height: 24px; }
+body[data-role="admin"] .slider { background: #d8dfd9; border-radius: 3px; }
+body[data-role="admin"] .slider::before { width: 18px; height: 18px; left: 3px; top: 3px; border-radius: 2px; box-shadow: none; }
+body[data-role="admin"] .switch input:checked + .slider { background: #a83f2f; }
+body[data-role="admin"] .switch input:checked + .slider::before { transform: translateX(18px); }
+body[data-role="admin"] .cand-row { border-radius: 3px; }
+body[data-role="admin"] .cand-row.recommended { background: #eef4ee; border-color: #769a7c; box-shadow: inset 3px 0 #648563; }
+body[data-role="admin"] .probe-box { border-radius: 3px; background: #eef3ee; border-color: #cbd8cc; }
+body[data-role="admin"] .probe-cell { border-radius: 1px; }
 body[data-role="admin"] #tab-audit .console-box { font-family: var(--mono); font-size: 11.5px; }
-body[data-role="admin"] .role-banner { border-left: 3px solid #a8660f; background: #fbf3e5; border-color: #e7d2ad; color: #694609; }
+body[data-role="admin"] #tab-audit .log-line { border-radius: 0; border-left: 2px solid #aebcaf; }
+
+@media (max-width: 1040px) {
+  body[data-role="admin"] .sidebar { width: 186px; min-width: 186px; }
+  body[data-role="admin"] #tab-ops .two-col { grid-template-columns: minmax(300px, .9fr) minmax(0, 1.1fr); }
+}
+@media (max-width: 720px) {
+  body[data-role="admin"] .sidebar { position: sticky; top: 0; width: 100%; min-width: 0; height: auto; padding: 10px 12px; }
+  body[data-role="admin"] .brand span, body[data-role="admin"] .sidebar-footer { display: none; }
+  body[data-role="admin"] .nav-list { flex-direction: row; gap: 3px; overflow-x: auto; margin-top: 8px; }
+  body[data-role="admin"] .nav-btn { flex: 0 0 auto; width: auto; padding: 7px 9px; }
+  body[data-role="admin"] .main { padding: 16px 12px 28px; }
+  body[data-role="admin"] #tab-ops .two-col { grid-template-columns: 1fr; }
+  body[data-role="admin"] .fault-grid { grid-template-columns: 1fr; }
+}
