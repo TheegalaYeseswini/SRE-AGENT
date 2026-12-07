@@ -5,8 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SRE-AGENT &#xb7; Autonomous Operations Console</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231F3D36'/%3E%3Cpath d='M5 17h5l3-7 5 13 3-6h6' fill='none' stroke='%23C3DBCE' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <link rel="preload" href="fonts/ibm-plex-sans-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/ibm-plex-mono-latin-400.woff2" as="font" type="font/woff2" crossorigin />
   <style>
     /* =====================================================================================
        SRE-AGENT console - visual layer only. Every class / id used by the page script is kept.
@@ -830,7 +828,6 @@
       body::before, body::after { display: none; }
     }
   </style>
-  <link rel="stylesheet" href="polish.css" />
 </head>
 <body>
   <!-- Sidebar -->
@@ -1233,7 +1230,9 @@
   <script src="auth.js"></script>
   <script>
   (() => {
-    const api = "http://localhost:8000";
+    const api = location.port === "8080" ? "http://localhost:8000" : "";
+    // Grafana / Prometheus / Swagger links only exist on the local stack.
+    if (location.port !== "8080") document.querySelectorAll(".ext-link").forEach((e) => { e.style.display = "none"; });
     // Escape API-provided text before it goes into innerHTML.
     const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const nice = (v) => String(v || "").replace(/_/g, " ");

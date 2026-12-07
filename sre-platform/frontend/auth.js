@@ -1,7 +1,8 @@
 // Session login for the console. Replaces the token that used to be hard-coded in index.html.
 // The access token lives in sessionStorage (cleared when the tab closes) and is sent as `Authorization: Bearer ...`.
 (() => {
-  const API = "http://localhost:8000";
+  // Local dev serves the page on :8080 and the API on :8000. Behind a reverse proxy (public deploy) the API is same-origin.
+  const API = location.port === "8080" ? "http://localhost:8000" : "";
   const KEY = "sre-agent-session";
   const ROLE_KEY = "sre-agent-role";
   const USER_KEY = "sre-agent-user";
