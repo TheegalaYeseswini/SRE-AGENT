@@ -7,179 +7,196 @@
     <style>
       :root {
         color-scheme: light;
-        font: 14.5px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font: 14px/1.55 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         color: #172033;
         background: #f4f6fa;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink: #172033;
+        --muted: #697586;
+        --line: #e5e9f1;
+        --primary: #5967e8;
+        --teal: #12b89a;
       }
       * { box-sizing: border-box; }
-      body { max-width: 82rem; margin: 1.5rem auto; padding: 0 1.25rem 3.5rem; }
-      header {
+      html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+      body {
+        max-width: 90rem;
+        margin: 0 auto;
+        padding: 1.4rem clamp(1rem, 3vw, 2.5rem) 4rem;
+        background: radial-gradient(ellipse at 50% -18rem, #e4e9ff 0, transparent 48rem), #f4f6fa;
+      }
+      header.app-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 1rem;
+        gap: 1.5rem;
         flex-wrap: wrap;
-        margin-bottom: 1rem;
+        padding: 1.7rem 1.9rem;
+        margin-bottom: 1.15rem;
+        color: #fff;
+        background: linear-gradient(115deg, #111a35 0%, #202d57 58%, #334398 100%);
+        border: 1px solid rgba(255,255,255,.12);
+        border-radius: 20px;
+        box-shadow: 0 18px 45px rgba(31, 44, 91, .16);
       }
-      h1 { margin: 0 0 0.2rem; font-size: 1.55rem; }
-      h2 { margin: 0 0 0.6rem; font-size: 1.1rem; color: #1d2939; }
-      h3 { margin: 0.55rem 0 0.35rem; font-size: 0.94rem; color: #344054; }
-      .muted { color: #667085; font-size: 0.88rem; }
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(14.5rem, 1fr));
-        gap: 0.9rem;
-        margin: 0.9rem 0;
+      .brand-lockup { display: flex; align-items: center; gap: 1rem; }
+      .brand-mark {
+        width: 3.1rem; height: 3.1rem; flex: 0 0 auto;
+        display: grid; place-items: center;
+        color: #d9fff7; font-size: 1.4rem; font-weight: 800;
+        border: 1px solid rgba(188,255,239,.28); border-radius: 15px;
+        background: linear-gradient(145deg, rgba(18,184,154,.4), rgba(112,130,255,.38));
       }
-      .grid-2 {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(25rem, 1fr));
-        gap: 0.9rem;
-        margin: 0.9rem 0;
+      .eyebrow { margin: 0 0 .2rem; color: #aebaff; font-size: .7rem; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+      h1 { margin: 0; color: #fff; font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.2; letter-spacing: -.035em; }
+      .hero-subtitle { max-width: 54rem; margin: .55rem 0 0; color: #c3cbe0; font-size: .9rem; }
+      .header-actions { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+      .quick-nav {
+        position: sticky; top: .5rem; z-index: 5;
+        display: flex; gap: .3rem; overflow-x: auto;
+        padding: .42rem; margin: 0 0 1.2rem;
+        border: 1px solid rgba(222,227,237,.9); border-radius: 13px;
+        background: rgba(255,255,255,.86); backdrop-filter: blur(12px);
+        box-shadow: 0 5px 18px rgba(27,39,72,.06);
       }
+      .quick-nav a { flex: 0 0 auto; padding: .5rem .85rem; color: #536071; border-radius: 9px; font-size: .82rem; font-weight: 650; text-decoration: none; }
+      .quick-nav a:hover, .quick-nav a:focus-visible { color: #3f4dca; background: #eef0ff; outline: none; }
+      h2 { margin: 0 0 .55rem; color: var(--ink); font-size: 1.08rem; line-height: 1.35; letter-spacing: -.015em; }
+      h3 { margin: .55rem 0 .35rem; color: #364153; font-size: .92rem; }
+      p { margin-top: .35rem; }
+      .muted { color: var(--muted); font-size: .84rem; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .9rem; margin: .9rem 0; }
+      .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; margin: .9rem 0; }
       section {
-        background: #ffffff;
-        border: 1px solid #d8deea;
-        border-radius: 12px;
-        padding: 1rem 1.15rem;
-        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+        min-width: 0; padding: 1.2rem 1.3rem;
+        border: 1px solid var(--line); border-radius: 15px;
+        background: #fff; box-shadow: 0 4px 14px rgba(21,32,61,.035);
       }
-      .status { font-weight: 650; font-size: 1.05rem; margin: 0.2rem 0; }
-      .metric-big { font-size: 1.4rem; font-weight: 700; color: #1d2939; margin: 0.25rem 0; }
-      .btn-group { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-top: 0.45rem; }
+      .control-panel { margin-bottom: 1rem; background: linear-gradient(120deg,#fff,#fafbff); }
+      .section-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: .85rem; }
+      .section-heading p { margin: .15rem 0 0; }
+      .controls { display: flex; align-items: end; gap: .65rem; flex-wrap: wrap; }
+      .control-field { display: grid; gap: .32rem; }
+      label { color: #5f6b7b; font-size: .74rem; font-weight: 700; }
+      select {
+        min-height: 2.55rem; padding: .55rem 2rem .55rem .75rem;
+        color: #293548; border: 1px solid #d8deea; border-radius: 9px;
+        background: #fff; font: inherit; font-size: .84rem;
+      }
+      .status { font-weight: 700; font-size: .96rem; margin: .35rem 0; }
+      .metric-big { font-size: 1.65rem; font-weight: 760; letter-spacing: -.04em; color: #172033; margin: .45rem 0 .2rem; }
+      .grid#overview > section { min-height: 8.5rem; position: relative; overflow: hidden; }
+      .grid#overview > section::after { content: ""; position: absolute; right: -1.1rem; bottom: -2rem; width: 5rem; height: 5rem; border-radius: 50%; background: #f2f4ff; }
+      .btn-group { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .55rem; }
       button {
-        padding: 0.5rem 0.85rem;
-        border: 0;
-        border-radius: 8px;
-        color: #ffffff;
-        background: #2456a6;
-        font-weight: 600;
-        font-size: 0.85rem;
-        cursor: pointer;
-        transition: opacity 0.15s;
+        min-height: 2.55rem; padding: .57rem .9rem;
+        border: 1px solid transparent; border-radius: 9px;
+        color: #fff; background: #4d5bd1;
+        font: inherit; font-size: .83rem; font-weight: 700;
+        cursor: pointer; transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
       }
-      button:hover { opacity: 0.9; }
-      button.secondary { background: #475467; }
-      button.accent { background: #0f766e; }
-      button.purple { background: #6d28d9; }
-      button.orange { background: #c2410c; }
-      button.danger { background: #b42318; }
-      button.sm { padding: 0.32rem 0.65rem; font-size: 0.78rem; }
-      .badge {
-        display: inline-block;
-        padding: 0.16rem 0.52rem;
-        border-radius: 999px;
-        font-size: 0.76rem;
-        font-weight: 600;
-        background: #eef2ff;
-        color: #3538cd;
-        margin: 0.12rem 0.2rem 0.12rem 0;
+      button:hover { transform: translateY(-1px); box-shadow: 0 5px 12px rgba(56,69,155,.16); }
+      button:active { transform: translateY(0); }
+      button:focus-visible, select:focus-visible { outline: 3px solid rgba(89,103,232,.3); outline-offset: 2px; }
+      button.secondary { color: #455164; background: #f2f4f7; border-color: #e3e7ee; }
+      button.accent { background: #0e9f84; }
+      button.purple { background: #6950d8; }
+      button.orange { color: #59320d; background: #f8bd71; }
+      button.danger { background: #c83f51; }
+      button.sm { min-height: 2.15rem; padding: .4rem .65rem; font-size: .75rem; }
+      .badge { display: inline-block; padding: .18rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 700; background: #eef0ff; color: #4b53bb; margin: .12rem .2rem .12rem 0; }
+      .badge.ok { background: #e6f8f1; color: #08785d; }
+      .badge.warn { background: #fff4df; color: #9a5b08; }
+      .badge.err { background: #ffeaec; color: #ad2639; }
+      .pipeline-bar { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .65rem; margin: 1rem 0; }
+      .stage-step { min-width: 0; padding: .8rem .9rem; border: 1px solid #e1e5ed; border-radius: 12px; background: #fff; font-size: .82rem; box-shadow: 0 3px 10px rgba(21,32,61,.025); }
+      .stage-step.active { border-color: #9ca7ff; background: #f1f2ff; box-shadow: inset 3px 0 #5967e8; }
+      .stage-step.done { border-color: #93dfc3; background: #eefaf5; }
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f7f8fb; border: 1px solid #e8ebf2; border-radius: 10px; padding: .8rem; font-size: .78rem; max-height: 14rem; overflow-y: auto; color: #475467; }
+      .table-wrap { max-width: 100%; overflow-x: auto; border: 1px solid #edf0f5; border-radius: 10px; }
+      table { width: 100%; border-collapse: collapse; font-size: .8rem; margin-top: .45rem; }
+      th, td { text-align: left; vertical-align: top; padding: .65rem .7rem; border-bottom: 1px solid #edf0f4; }
+      th { background: #f7f8fb; color: #687487; font-size: .72rem; font-weight: 750; letter-spacing: .025em; white-space: nowrap; }
+      tr:last-child td { border-bottom: 0; }
+      .timeline-list { list-style: none; padding: 0; margin: .55rem 0 0; max-height: 14rem; overflow-y: auto; }
+      .timeline-item { padding: .65rem .75rem; border-left: 3px solid #6472e8; background: #f7f8fc; margin-bottom: .5rem; border-radius: 0 9px 9px 0; font-size: .8rem; }
+      .timeline-item.resolved { border-left-color: #12a579; }
+      .timeline-item.open { border-left-color: #e34c61; }
+      .conf-bar-wrap { width: 100%; height: 8px; background: #e8ebf2; border-radius: 999px; overflow: hidden; margin: .4rem 0; }
+      .conf-bar-fill { height: 100%; background: linear-gradient(90deg,#5967e8,#18b99b); transition: width .3s ease; }
+      #fault-status { padding: .7rem .8rem; margin: .7rem 0 0; border: 1px solid #e8ebf2; border-radius: 10px; background: #f8f9fc; }
+      code { color: #4a56bf; font-size: .92em; }
+      @media (max-width: 760px) {
+        body { padding: .75rem .75rem 2rem; }
+        header.app-header { padding: 1.25rem; border-radius: 15px; }
+        .header-actions { width: 100%; }
+        .header-actions button { flex: 1; }
+        .pipeline-bar { grid-template-columns: repeat(2, minmax(0,1fr)); }
+        .grid-2 { grid-template-columns: minmax(0,1fr); }
+        section { padding: 1rem; }
+        .section-heading { display: block; }
       }
-      .badge.ok { background: #ecfdf3; color: #027a48; }
-      .badge.warn { background: #fffaeb; color: #b54708; }
-      .badge.err { background: #fef3f2; color: #b42318; }
-      .pipeline-bar {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 0.65rem;
-        margin: 0.9rem 0;
-      }
-      .stage-step {
-        background: #ffffff;
-        border: 1.5px solid #d0d5dd;
-        border-radius: 10px;
-        padding: 0.65rem 0.85rem;
-        font-size: 0.85rem;
-      }
-      .stage-step.active {
-        border-color: #2456a6;
-        background: #eff4ff;
-      }
-      .stage-step.done {
-        border-color: #12b76a;
-        background: #ecfdf3;
-      }
-      pre {
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        padding: 0.65rem;
-        font-size: 0.8rem;
-        max-height: 14rem;
-        overflow-y: auto;
-      }
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.82rem;
-        margin-top: 0.45rem;
-      }
-      th, td {
-        text-align: left;
-        padding: 0.45rem 0.55rem;
-        border-bottom: 1px solid #eaecf0;
-      }
-      th { background: #f9fafb; font-weight: 600; color: #475467; }
-      .timeline-list {
-        list-style: none;
-        padding: 0;
-        margin: 0.45rem 0 0;
-        max-height: 14rem;
-        overflow-y: auto;
-      }
-      .timeline-item {
-        padding: 0.5rem 0.65rem;
-        border-left: 3px solid #2456a6;
-        background: #f8fafc;
-        margin-bottom: 0.4rem;
-        border-radius: 0 8px 8px 0;
-        font-size: 0.83rem;
-      }
-      .timeline-item.resolved { border-left-color: #12b76a; }
-      .timeline-item.open { border-left-color: #f04438; }
-      .conf-bar-wrap {
-        width: 100%;
-        height: 9px;
-        background: #e4e7ec;
-        border-radius: 999px;
-        overflow: hidden;
-        margin: 0.3rem 0;
-      }
-      .conf-bar-fill {
-        height: 100%;
-        background: #2456a6;
-        transition: width 0.3s ease;
+      @media (max-width: 420px) {
+        .pipeline-bar { grid-template-columns: 1fr; }
+        .header-actions button { flex-basis: 100%; }
       }
     </style>
   </head>
   <body>
-    <header>
-      <div>
-        <h1>Outcome-Calibrated Autonomous AI SRE Agent (Weeks 1–7)</h1>
-        <div class="muted">Week 1–2 Infra &amp; Prometheus · Week 3 Loki &amp; Gemini Diagnosis · Week 4 Remediation Tools &amp; Safety Gate · Week 5 Predictor · Week 6 Experience UCB · Week 7 Evaluation</div>
+    <header class="app-header">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">S</div>
+        <div>
+          <p class="eyebrow">SRE Agent / Operations workspace</p>
+          <h1>Service operations</h1>
+          <p class="hero-subtitle">Observe incidents, understand likely causes, and review safe remediation outcomes in one place.</p>
+        </div>
       </div>
-      <div class="btn-group">
-        <button id="refresh">1. Check Service</button>
-        <button id="run-diagnosis" class="accent">2. Run AI Diagnosis (Wk 3)</button>
-        <label for="policy-mode">Action policy</label>
-        <select id="policy-mode">
-          <option value="week5_ml">Week 5 · ML predictor</option>
-          <option value="week4_naive">Week 4 · Rule-based</option>
-          <option value="week6_ucb">Week 6 · Experience UCB</option>
-          <option value="week7_llm_only">Week 7 · Gemini action choice</option>
-        </select>
-        <button id="propose-remediation" class="orange">3. Propose Fixes</button>
-        <button id="run-week4-5-suite" class="purple">Run Week 4+5 Baseline &amp; Training Suite</button>
-        <label for="week67-run-count">Week 6–7 repeats / scenario</label>
-        <select id="week67-run-count"><option value="1">1 · smoke</option><option value="3">3 · 48 runs</option><option value="4">4 · 64 runs</option></select>
-        <button id="run-week67-suite" class="purple">Run Week 6–7 comparison</button>
+      <div class="header-actions">
+        <button id="refresh" class="secondary">Check service</button>
+        <button id="run-diagnosis" class="accent">Run diagnosis</button>
       </div>
     </header>
 
+    <nav class="quick-nav" aria-label="Dashboard sections">
+      <a href="#overview">Overview</a>
+      <a href="#pipeline">Pipeline</a>
+      <a href="#incidents">Incidents</a>
+      <a href="#remediation">Remediation</a>
+      <a href="#evaluation">Evaluation</a>
+      <a href="#activity">Activity</a>
+    </nav>
+
+    <section class="control-panel" aria-labelledby="controls-heading">
+      <div class="section-heading">
+        <div>
+          <h2 id="controls-heading">Investigation controls</h2>
+          <p class="muted">Choose a policy, propose a safe fix, or run a learning evaluation.</p>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="control-field">
+          <label for="policy-mode">Action policy</label>
+          <select id="policy-mode">
+            <option value="week5_ml">Week 5 · ML predictor</option>
+            <option value="week4_naive">Week 4 · Rule-based</option>
+            <option value="week6_ucb">Week 6 · Experience UCB</option>
+            <option value="week7_llm_only">Week 7 · Gemini action choice</option>
+          </select>
+        </div>
+        <button id="propose-remediation" class="orange">Propose remediation</button>
+        <button id="run-week4-5-suite" class="purple">Run Week 4–5 evaluation</button>
+        <div class="control-field">
+          <label for="week67-run-count">Week 6–7 repetitions</label>
+          <select id="week67-run-count"><option value="1">1 · smoke run</option><option value="3">3 · 48 runs</option><option value="4">4 · 64 runs</option></select>
+        </div>
+        <button id="run-week67-suite" class="purple">Run policy comparison</button>
+      </div>
+    </section>
+
     <!-- 4-Stage End-to-End Closed-Loop Pipeline Indicator (Week 4 M5) -->
-    <div class="pipeline-bar">
+    <div id="pipeline" class="pipeline-bar">
       <div id="pipe-detect" class="stage-step">
         <strong>Stage 1: Detect (Wk 2)</strong>
         <div class="muted" id="pipe-detect-sub">Prometheus + Loki Signals</div>
@@ -199,7 +216,7 @@
     </div>
 
     <!-- Row 1: Service Health & Live Prometheus Telemetry -->
-    <div class="grid">
+    <div id="overview" class="grid">
       <section>
         <h2>Service health</h2>
         <p id="health" class="status">Not checked</p>
@@ -223,7 +240,7 @@
     </div>
 
     <!-- Row 2: Controlled Fault Injection -->
-    <section>
+    <section id="incidents">
       <h2>Controlled local failure injection (Week 2 Auto-Incident Logging)</h2>
       <p class="muted">Inject a fault, then click <strong>“3. Propose Fixes + ML Predictions”</strong> to see candidate actions, ML success probabilities, and the R0–R3 Safety Gate.</p>
       <div class="grid">
@@ -260,9 +277,10 @@
     </section>
 
     <!-- Row 3: Week 4 & Week 5 Candidate Remediation Actions, ML Predictions & Recovery Verification -->
-    <section style="margin: 0.9rem 0;">
+    <section id="remediation" style="margin: 0.9rem 0;">
       <h2>Week 4 &amp; Week 5: Candidate Remediation Actions, ML Outcome Predictions &amp; R0–R3 Safety Gate</h2>
       <p class="muted">Before acting, the agent scores each candidate tool with the Week 5 <code>LogisticRegression</code> classifier (Predicted Success %) and <code>Ridge</code> regressor (Predicted MTTR), enforces the <code>staging-local-sandbox</code> R0–R3 Risk Gate, and runs a 20-request recovery check.</p>
+      <div class="table-wrap">
       <table>
         <thead>
           <tr>
@@ -279,6 +297,7 @@
           <tr><td colspan="7" class="muted">Inject a fault and click <strong>“3. Propose Fixes + ML Predictions (Wk 4–5)”</strong> to generate candidates.</td></tr>
         </tbody>
       </table>
+      </div>
 
       <div id="verification-banner" style="margin-top: 0.85rem; padding: 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
         <strong>Latest Recovery Verification Check (20 Synthetic Probes):</strong>
@@ -287,7 +306,7 @@
     </section>
 
     <!-- Row 4: Week 4 "Before" Baseline vs Week 5 "After" ML-Guided + Class Imbalance & Calibration -->
-    <section style="margin: 0.9rem 0;">
+    <section id="evaluation" style="margin: 0.9rem 0;">
       <h2>Week 4 vs. Week 5 Evaluation: Baseline Comparison, Class Imbalance &amp; Outcome Calibration Curve</h2>
       <div class="grid">
         <section>
@@ -315,7 +334,7 @@
       <div class="grid-2">
         <div>
           <h3>Week 5 Outcome Predictor Calibration Curve (Predicted Success % vs. Actual Recovery %)</h3>
-          <table>
+          <div class="table-wrap"><table>
             <thead>
               <tr>
                 <th>Predicted Prob Bin</th>
@@ -328,12 +347,12 @@
             <tbody id="ml-cal-tbody">
               <tr><td colspan="5" class="muted">Click “Run Complete Week 4+5 Training &amp; Baseline Suite” to train and calibrate.</td></tr>
             </tbody>
-          </table>
+          </table></div>
         </div>
 
         <div>
           <h3>Recent Remediation Runs &amp; R0–R3 Safety Audit Trail</h3>
-          <table>
+          <div class="table-wrap"><table>
             <thead>
               <tr>
                 <th>Run ID</th>
@@ -347,7 +366,7 @@
             <tbody id="remediation-history-tbody">
               <tr><td colspan="6" class="muted">No remediation runs recorded yet.</td></tr>
             </tbody>
-          </table>
+          </table></div>
         </div>
       </div>
     </section>
@@ -376,7 +395,7 @@
     </div>
 
     <!-- Week 6–7: experience policy and honest evaluation -->
-    <section>
+    <section id="learning">
       <h2>Week 6–7: Experience Learning &amp; Evaluation</h2>
       <p class="muted">Week 6 uses UCB1 over completed outcomes for the diagnosed component. Only actions allowed by the existing safety gate can be selected; R1/R2 still require operator approval. Week 7 reports sample counts, uncertainty, scenario breakdowns, and estimated regret.</p>
       <button id="refresh-week67">Refresh Week 6–7 results</button>
@@ -393,7 +412,7 @@
     </section>
 
     <!-- Row 6: Readable Incident Timeline & Structured Application Logs -->
-    <div class="grid-2">
+    <div id="activity" class="grid-2">
       <section>
         <h2>Readable Incident Timeline (`incidents`) &amp; Audit Events (`audit_logs`)</h2>
         <ul id="incident-timeline" class="timeline-list">
