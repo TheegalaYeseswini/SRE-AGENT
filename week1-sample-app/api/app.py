@@ -6,6 +6,7 @@ import psycopg
 import redis
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from week2 import (
     active_faults,
     get_active_run_id,
@@ -68,7 +69,6 @@ install_week6_7(
     lambda: ACTIVE_ML_MODEL["metrics"] if ACTIVE_ML_MODEL["trained"] else {},
 )
 
-
 def require_demo_auth(x_demo_token: str = Header(default="")):
     """Local-only placeholder for the future authentication integration."""
     if x_demo_token != DEMO_API_TOKEN:
@@ -121,6 +121,13 @@ def health():
             run_id=run_id,
         )
         raise HTTPException(status_code=503, detail="A dependency is unavailable") from error
+
+
+# Mount the dashboard last so API routes keep precedence. The Render image
+# includes this directory; local Compose continues serving it through Nginx.
+frontend_dir = "/app/frontend"
+if os.path.isdir(frontend_dir):
+    app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
 
 
 @app.get("/api/summary")

@@ -143,7 +143,10 @@ from week3 import (
 ALLOWED_SANDBOX_NAMESPACE = "staging-local-sandbox"
 ALLOWED_SANDBOX_TARGETS = {"api", "database", "cache"}
 # The service probes itself over HTTP so recovery checks use real requests, not constants.
-SELF_BASE_URL = os.environ.get("SELF_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
+SELF_BASE_URL = os.environ.get(
+    "SELF_BASE_URL",
+    os.environ.get("RENDER_EXTERNAL_URL", "http://127.0.0.1:8000"),
+).rstrip("/")
 SELF_DEMO_TOKEN = os.environ.get("DEMO_API_TOKEN", "local-dev-token")
 
 # Formal Remediation Tool Registry (M1 & M2)

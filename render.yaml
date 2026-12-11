@@ -1,0 +1,49 @@
+services:
+  - type: web
+    name: sre-agent-demo
+    runtime: docker
+    rootDir: week1-sample-app
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sre-agent-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: sre-agent-cache
+          type: keyvalue
+          property: connectionString
+      - key: DEMO_API_TOKEN
+        value: local-dev-token
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: PROMETHEUS_URL
+        value: ""
+      - key: LOKI_URL
+        value: ""
+      - key: SELF_BASE_URL
+        fromService:
+          name: sre-agent-demo
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: keyvalue
+    name: sre-agent-cache
+    region: singapore
+    plan: free
+    ipAllowList: []
+
+databases:
+  - name: sre-agent-db
+    databaseName: sre_demo
+    user: sre
+    region: singapore
+    plan: free
+    postgresMajorVersion: "16"

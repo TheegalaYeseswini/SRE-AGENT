@@ -18,6 +18,14 @@ Then open `http://localhost:8080`, select **Check service**, and confirm the pag
 
 Stop the stack with `Ctrl+C`, then run `docker compose down`. To also remove the local database volume and its demo data, use `docker compose down -v`.
 
+## Deploy to Render
+
+The repository includes a Render Blueprint at [`../render.yaml`](../render.yaml). Push the repository to GitHub, then in Render choose **New → Blueprint**, connect the repository, and apply the Blueprint. It creates a Docker web service, PostgreSQL, and a private Redis-compatible Key Value service in Singapore. The dashboard and API share one public service URL. Enter a Gemini API key in the service environment if live Gemini diagnosis is wanted; without it, diagnosis uses the built-in analyzer.
+
+This is a learning/demo deployment. The free PostgreSQL and Key Value plans are suitable for a short-lived demo, not durable production data. Prometheus and Loki are not provisioned by this Blueprint; the app still reports its in-process telemetry and database-backed logs. The browser contains the demo token by design, so it must not be treated as access control. Do not put real customer data or production actions behind this demo UI.
+
+After the first deploy, open the web service URL and confirm `/health` reports both `database: ok` and `cache: ok`. Render's free PostgreSQL plan is temporary, so upgrade it and configure backups before relying on stored incident history.
+
 ## What each piece does
 
 - `frontend/`: static page served by Nginx

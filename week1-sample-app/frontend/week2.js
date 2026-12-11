@@ -2,7 +2,10 @@
   if (window.__sreAgentControllerInitialized) return;
   window.__sreAgentControllerInitialized = true;
 
-  const api = "http://localhost:8000";
+  const isLocalCompose =
+    ["localhost", "127.0.0.1"].includes(window.location.hostname) &&
+    window.location.port === "8080";
+  const api = isLocalCompose ? "http://localhost:8000" : "";
   const headers = {
     "X-Demo-Token": "local-dev-token",
     "Content-Type": "application/json",

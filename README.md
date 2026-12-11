@@ -29,6 +29,10 @@ docker compose ps
 
 Open the SRE Agent Console at `http://localhost:8080`, Prometheus at `http://localhost:9090`, Loki at `http://localhost:3100/ready`, and Grafana at `http://localhost:3000` (`admin` / `local_grafana_only`).
 
+## Deploy to Render
+
+The repository includes a Render Blueprint in [`render.yaml`](render.yaml). Push the repository to GitHub, then create a **Blueprint** in Render from that repository and apply it. It provisions the web app, PostgreSQL, and Redis-compatible cache. Deployment notes and demo limitations are in [`week1-sample-app/README.md`](week1-sample-app/README.md#deploy-to-render).
+
 ## Week 2–7 verification checklist
 
 - [x] `docker compose config` completes without errors with valid Prometheus (`v3.1.0`), Loki (`3.0.0`), and Grafana (`11.4.0`) images.
