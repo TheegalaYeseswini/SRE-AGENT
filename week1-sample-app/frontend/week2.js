@@ -10,6 +10,12 @@
     "X-Demo-Token": "local-dev-token",
     "Content-Type": "application/json",
   };
+  const policyLabels = {
+    week4_naive: "Rule-based",
+    week5_ml: "ML-guided",
+    week6_ucb: "Outcome-based",
+    week7_llm_only: "AI-guided",
+  };
 
   let currentRemediationId = null;
 
@@ -137,7 +143,7 @@
 
       let btnHtml = "";
       if (!c.safety_gate.allowed) {
-        btnHtml = `<button class="sm danger" data-exec-action="${c.action_id}">Test R3 Gate Block</button>`;
+        btnHtml = `<button class="sm danger" data-exec-action="${c.action_id}">Review blocked action</button>`;
       } else {
         btnHtml = `<button class="sm ${isRec ? "accent" : "secondary"}" data-exec-action="${c.action_id}">
           ${isRec ? "★ Approve & Execute (Recommended)" : "Approve & Execute"}
@@ -147,11 +153,11 @@
       return `
         <tr style="${isRec ? "background:#f0fdf4;" : ""}">
           <td>
-            <strong><code>${c.action_id}</code></strong>
-            ${isRec ? `<span class="badge ok">ML Top Pick</span>` : ""}
+            <strong>${c.title}</strong>
+            ${isRec ? `<span class="badge ok">Recommended</span>` : ""}
             <div class="muted">${c.expected_outcome}</div>
           </td>
-          <td><code>${c.target_component}</code><div class="muted">${c.namespace}</div></td>
+          <td>${c.target_component}</td>
           <td><span class="badge ${riskBadge}">${c.risk_level}</span><div class="muted">${gateText}</div></td>
           <td>#${c.naive_rank}</td>
           <td><strong>${probPct}</strong></td>
@@ -172,7 +178,7 @@
   async function proposeRemediation() {
     setPipelineStage("remediate");
     document.querySelector("#fault-status").textContent =
-      "Running Week 3 Diagnosis -> Generating 4 Week 4 Candidate Tools -> Scoring with Week 5 ML Predictor…";
+      "Analyzing incident evidence, generating safe remediation candidates, and scoring recovery outcomes…";
     try {
       const response = await fetch(`${api}/api/remediation/propose`, {
         method: "POST",
@@ -185,7 +191,7 @@
       renderDiagnosisCard(data.diagnosis, data.model_version, data.extracted_features);
       renderCandidatesTable(data.remediation_id, data.candidates, data.recommended_action.action_id);
       document.querySelector("#fault-status").textContent =
-        `Proposed 4 candidates using ${data.policy_mode} (remediation_id: ${data.remediation_id}). Recommendation: ${data.recommended_action.action_id} (${(data.recommended_action.predicted_success_probability * 100).toFixed(1)}% predicted success). Click “Approve & Execute” below!`;
+        `Reviewed ${data.candidates.length} actions with the ${policyLabels[data.policy_mode] || "selected"} policy. Recommended: ${data.recommended_action.action_id} (${(data.recommended_action.predicted_success_probability * 100).toFixed(1)}% predicted recovery). Review the safety checks before proceeding.`;
       await refreshWeek45Evaluation();
       await refreshWeek67Evaluation();
       await refreshTimeline();
@@ -240,7 +246,7 @@
   async function runWeek45Suite() {
     const statusEl = document.querySelector("#fault-status");
     statusEl.textContent =
-      "Running Week 4 baseline, safe-gate check, exploration records, and Week 5 model training/comparison. This creates 33 local scenario runs with the default settings…";
+      "Running baseline and model evaluation, safety checks, and predictor training. The default evaluation creates 33 simulated incident runs…";
     try {
       const response = await fetch(`${api}/api/evaluation/run-week4-5-suite`, {
         method: "POST",
@@ -252,7 +258,7 @@
 
       setPipelineStage("verify");
       statusEl.textContent =
-        `Completed Week 4 + Week 5 Suite! Model ${data.model_metrics.model_version} trained (held-out ROC-AUC: ${data.model_metrics.roc_auc ?? "n/a"}, Brier: ${data.model_metrics.brier_score}). Compare Week 4 Naive vs Week 5 ML below!`;
+        `Evaluation complete. Model ${data.model_metrics.model_version} trained (held-out ROC-AUC: ${data.model_metrics.roc_auc ?? "n/a"}, Brier: ${data.model_metrics.brier_score}). Review baseline and model-guided results below.`;
       await refreshWeek45Evaluation();
       await refreshWeek67Evaluation();
       await refreshWeek3Evaluation();
@@ -267,7 +273,7 @@
   async function runWeek67Suite() {
     const statusEl = document.querySelector("#fault-status");
     const repeats = Number(document.querySelector("#week67-run-count").value);
-    statusEl.textContent = `Running ${repeats * 16} balanced local comparison runs. This makes real HTTP verification requests and uses Gemini for Week 7 action selection…`;
+    statusEl.textContent = `Running ${repeats * 16} balanced policy comparisons with recovery verification…`;
     try {
       const response = await fetch(`${api}/api/evaluation/run-week6-7-suite`, {
         method: "POST",
@@ -276,14 +282,14 @@
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || response.statusText);
-      statusEl.textContent = `Week 6–7 comparison completed: ${data.runs_executed} runs. Results refreshed below.`;
+      statusEl.textContent = `Policy comparison complete: ${data.runs_executed} runs. Results refreshed below.`;
       await refreshWeek67Evaluation();
       await refreshWeek45Evaluation();
       await refreshTimeline();
       await refreshLogs();
       await checkService();
     } catch (error) {
-      statusEl.textContent = `Week 6–7 comparison failed: ${error.message}`;
+      statusEl.textContent = `Policy comparison failed: ${error.message}`;
     }
   }
 
@@ -361,7 +367,7 @@
         }).join("");
       }
     } catch (error) {
-      console.error("Failed to refresh Week 4-5 evaluation:", error);
+      console.error("Failed to refresh model evaluation:", error);
     }
   }
 
@@ -394,12 +400,7 @@
       const response = await fetch(`${api}/api/evaluation/week6-7`, { headers });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || response.statusText);
-      const labels = {
-        week4_naive: "Rule-based (Week 4)",
-        week5_ml: "ML-guided (Week 5)",
-        week6_ucb: "Experience UCB (Week 6)",
-        week7_llm_only: "LLM-only (Week 7)",
-      };
+      const labels = policyLabels;
       const table = document.querySelector("#wk67-policy-table");
       table.replaceChildren();
       Object.entries(labels).forEach(([mode, label]) => {
@@ -418,10 +419,10 @@
         `${data.week6_estimated_regret.cumulative_estimated_regret.toFixed(4)} (estimated)`;
       document.querySelector("#wk7-holdout").textContent = data.held_out_generalization
         ? JSON.stringify(data.held_out_generalization, null, 2)
-        : "No held-out model evaluation is recorded yet. Run the Week 5 training suite first; Week 7 still needs a separately held-out incident variant for a generalization claim.";
+        : "No held-out model evaluation is available yet. Train the predictor and run a separate incident variant before drawing generalization conclusions.";
       status.textContent = `${data.sample_count} completed runs included. Exploration-only runs and inconclusive outcomes are excluded.`;
     } catch (error) {
-      status.textContent = `Week 6–7 evaluation unavailable: ${error.message}`;
+      status.textContent = `Policy evaluation unavailable: ${error.message}`;
     }
   }
 
@@ -488,7 +489,7 @@
       const response = await fetch(`${api}/_test/faults/${scenario}`, { method: "PUT", headers });
       const data = await response.json();
       document.querySelector("#fault-status").textContent = response.ok
-        ? `Injected ${scenario} (run_id: ${data.run_id}). Now click “3. Propose Fixes + ML Predictions” in the top-right!`
+        ? `Simulation active: ${scenario.replaceAll("_", " ")}. Review the incident evidence, then propose remediation.`
         : data.detail;
       await checkService();
       await refreshTimeline();
@@ -502,7 +503,7 @@
       const response = await fetch(`${api}/_test/faults/${scenario}`, { method: "DELETE", headers });
       const data = await response.json();
       document.querySelector("#fault-status").textContent = response.ok
-        ? `Cleared ${scenario} (${data.cleared_run_id || ""}).`
+        ? `Simulation cleared: ${scenario.replaceAll("_", " ")}.`
         : data.detail;
       await checkService();
       await refreshTimeline();

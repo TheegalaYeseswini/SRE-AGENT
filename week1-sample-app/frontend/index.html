@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SRE Agent Console — Weeks 1–5 Complete</title>
+    <title>Reliability Operations Console</title>
     <style>
       :root {
         color-scheme: light;
@@ -148,9 +148,9 @@
       <div class="brand-lockup">
         <div class="brand-mark" aria-hidden="true">S</div>
         <div>
-          <p class="eyebrow">SRE Agent / Operations workspace</p>
-          <h1>Service operations</h1>
-          <p class="hero-subtitle">Observe incidents, understand likely causes, and review safe remediation outcomes in one place.</p>
+          <p class="eyebrow">Reliability operations</p>
+          <h1>Incident command center</h1>
+          <p class="hero-subtitle">A clear view of service health, incident evidence, and controlled recovery actions.</p>
         </div>
       </div>
       <div class="header-actions">
@@ -172,46 +172,46 @@
       <div class="section-heading">
         <div>
           <h2 id="controls-heading">Investigation controls</h2>
-          <p class="muted">Choose a policy, propose a safe fix, or run a learning evaluation.</p>
+          <p class="muted">Select an action policy, review a remediation plan, or evaluate model performance.</p>
         </div>
       </div>
       <div class="controls">
         <div class="control-field">
           <label for="policy-mode">Action policy</label>
           <select id="policy-mode">
-            <option value="week5_ml">Week 5 · ML predictor</option>
-            <option value="week4_naive">Week 4 · Rule-based</option>
-            <option value="week6_ucb">Week 6 · Experience UCB</option>
-            <option value="week7_llm_only">Week 7 · Gemini action choice</option>
+          <option value="week5_ml">ML-guided</option>
+          <option value="week4_naive">Rule-based</option>
+          <option value="week6_ucb">Outcome-based</option>
+          <option value="week7_llm_only">AI-guided</option>
           </select>
         </div>
         <button id="propose-remediation" class="orange">Propose remediation</button>
-        <button id="run-week4-5-suite" class="purple">Run Week 4–5 evaluation</button>
+        <button id="run-week4-5-suite" class="purple">Train &amp; evaluate models</button>
         <div class="control-field">
-          <label for="week67-run-count">Week 6–7 repetitions</label>
-          <select id="week67-run-count"><option value="1">1 · smoke run</option><option value="3">3 · 48 runs</option><option value="4">4 · 64 runs</option></select>
+          <label for="week67-run-count">Runs per scenario</label>
+          <select id="week67-run-count"><option value="1">1 · quick check</option><option value="3">3 · 48 runs</option><option value="4">4 · 64 runs</option></select>
         </div>
         <button id="run-week67-suite" class="purple">Run policy comparison</button>
       </div>
     </section>
 
-    <!-- 4-Stage End-to-End Closed-Loop Pipeline Indicator (Week 4 M5) -->
+    <!-- Incident response workflow -->
     <div id="pipeline" class="pipeline-bar">
       <div id="pipe-detect" class="stage-step">
-        <strong>Stage 1: Detect (Wk 2)</strong>
-        <div class="muted" id="pipe-detect-sub">Prometheus + Loki Signals</div>
+        <strong>01&nbsp; Observability</strong>
+        <div class="muted" id="pipe-detect-sub">Metrics and structured logs</div>
       </div>
       <div id="pipe-diagnose" class="stage-step">
-        <strong>Stage 2: Diagnose (Wk 3)</strong>
-        <div class="muted" id="pipe-diagnose-sub">Gemini Root Cause + Refs</div>
+        <strong>02&nbsp; Diagnosis</strong>
+        <div class="muted" id="pipe-diagnose-sub">Evidence-backed root cause</div>
       </div>
       <div id="pipe-remediate" class="stage-step">
-        <strong>Stage 3: Predict &amp; Fix (Wk 4–5)</strong>
-        <div class="muted" id="pipe-remediate-sub">ML Prob + R0–R3 Safety Gate</div>
+        <strong>03&nbsp; Remediation</strong>
+        <div class="muted" id="pipe-remediate-sub">Risk-reviewed action proposal</div>
       </div>
       <div id="pipe-verify" class="stage-step">
-        <strong>Stage 4: Verify &amp; MTTR (Wk 4)</strong>
-        <div class="muted" id="pipe-verify-sub">20 Checks + Experience DB</div>
+        <strong>04&nbsp; Verification</strong>
+        <div class="muted" id="pipe-verify-sub">Recovery probes and outcomes</div>
       </div>
     </div>
 
@@ -220,7 +220,7 @@
       <section>
         <h2>Service health</h2>
         <p id="health" class="status">Not checked</p>
-        <div id="dependencies" class="muted">Select “1. Check Service”</div>
+        <div id="dependencies" class="muted">Check database and cache connectivity.</div>
       </section>
       <section>
         <h2>API p95 latency</h2>
@@ -235,97 +235,97 @@
       <section>
         <h2>Active ML Predictor Model</h2>
         <div id="active-model-badge" class="metric-big" style="font-size:1.05rem;">untrained-heuristic-v0</div>
-        <div id="active-model-sub" class="muted">Click Purple Suite button to train LogisticRegression + Ridge</div>
+        <div id="active-model-sub" class="muted">Run model evaluation to train the recovery predictor.</div>
       </section>
     </div>
 
     <!-- Row 2: Controlled Fault Injection -->
     <section id="incidents">
-      <h2>Controlled local failure injection (Week 2 Auto-Incident Logging)</h2>
-      <p class="muted">Inject a fault, then click <strong>“3. Propose Fixes + ML Predictions”</strong> to see candidate actions, ML success probabilities, and the R0–R3 Safety Gate.</p>
+      <h2>Incident simulation</h2>
+      <p class="muted">Inject a controlled failure to create incident evidence, then review suggested actions and their safety checks.</p>
       <div class="grid">
         <section>
           <h3>API latency (+2000ms)</h3>
           <div class="btn-group">
-            <button data-inject="api_latency">Inject</button>
+            <button data-inject="api_latency">Simulate</button>
             <button data-clear="api_latency" class="secondary">Clear</button>
           </div>
         </section>
         <section>
           <h3>Database unavailable (503)</h3>
           <div class="btn-group">
-            <button data-inject="database_unavailable">Inject</button>
+            <button data-inject="database_unavailable">Simulate</button>
             <button data-clear="database_unavailable" class="secondary">Clear</button>
           </div>
         </section>
         <section>
           <h3>Cache unavailable (503)</h3>
           <div class="btn-group">
-            <button data-inject="cache_unavailable">Inject</button>
+            <button data-inject="cache_unavailable">Simulate</button>
             <button data-clear="cache_unavailable" class="secondary">Clear</button>
           </div>
         </section>
         <section>
           <h3>API error spike (500)</h3>
           <div class="btn-group">
-            <button data-inject="api_error_spike">Inject</button>
+            <button data-inject="api_error_spike">Simulate</button>
             <button data-clear="api_error_spike" class="secondary">Clear</button>
           </div>
         </section>
       </div>
-      <p id="fault-status" class="muted">No fault action taken yet.</p>
+      <p id="fault-status" class="muted">No incident simulation started.</p>
     </section>
 
-    <!-- Row 3: Week 4 & Week 5 Candidate Remediation Actions, ML Predictions & Recovery Verification -->
+    <!-- Remediation recommendations and recovery verification -->
     <section id="remediation" style="margin: 0.9rem 0;">
-      <h2>Week 4 &amp; Week 5: Candidate Remediation Actions, ML Outcome Predictions &amp; R0–R3 Safety Gate</h2>
-      <p class="muted">Before acting, the agent scores each candidate tool with the Week 5 <code>LogisticRegression</code> classifier (Predicted Success %) and <code>Ridge</code> regressor (Predicted MTTR), enforces the <code>staging-local-sandbox</code> R0–R3 Risk Gate, and runs a 20-request recovery check.</p>
+      <h2>Recommended remediation</h2>
+      <p class="muted">Each action is scored against historical outcomes, checked against risk policy, and verified with recovery probes. Actions run against the built-in incident simulator.</p>
       <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>Candidate Tool (`action_id`)</th>
-            <th>Target &amp; Sandbox</th>
-            <th>Risk Level &amp; Gate</th>
-            <th>Wk 4 Naive Rank</th>
-            <th>Wk 5 ML Success Prob</th>
-            <th>Predicted MTTR</th>
-            <th>Action Execution</th>
+            <th>Recommended action</th>
+            <th>Service</th>
+            <th>Risk review</th>
+            <th>Baseline rank</th>
+            <th>Recovery likelihood</th>
+            <th>Est. recovery time</th>
+            <th>Decision</th>
           </tr>
         </thead>
         <tbody id="candidates-tbody">
-          <tr><td colspan="7" class="muted">Inject a fault and click <strong>“3. Propose Fixes + ML Predictions (Wk 4–5)”</strong> to generate candidates.</td></tr>
+          <tr><td colspan="7" class="muted">Simulate an incident, then choose “Propose remediation” to review recommended actions.</td></tr>
         </tbody>
       </table>
       </div>
 
       <div id="verification-banner" style="margin-top: 0.85rem; padding: 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
-        <strong>Latest Recovery Verification Check (20 Synthetic Probes):</strong>
+        <strong>Recovery verification (20 probes):</strong>
         <span id="verification-summary" class="muted">No remediation action executed yet.</span>
       </div>
     </section>
 
-    <!-- Row 4: Week 4 "Before" Baseline vs Week 5 "After" ML-Guided + Class Imbalance & Calibration -->
+    <!-- Reliability model performance -->
     <section id="evaluation" style="margin: 0.9rem 0;">
-      <h2>Week 4 vs. Week 5 Evaluation: Baseline Comparison, Class Imbalance &amp; Outcome Calibration Curve</h2>
+      <h2>Reliability model performance</h2>
       <div class="grid">
         <section>
-          <h3>Week 4 “Before” Baseline (Naive)</h3>
+          <h3>Rule-based baseline</h3>
           <div id="wk4-acc" class="metric-big">—</div>
           <div id="wk4-mttr" class="muted">Mean MTTR: —</div>
         </section>
         <section>
-          <h3>Week 5 “After” (ML-Guided)</h3>
+          <h3>ML-guided policy</h3>
           <div id="wk5-acc" class="metric-big">—</div>
           <div id="wk5-mttr" class="muted">Mean MTTR: —</div>
         </section>
         <section>
-          <h3>Class-Imbalance Tracker (M3 Wk 4)</h3>
+          <h3>Outcome distribution</h3>
           <div id="class-bal" class="metric-big">0 OK / 0 Fail</div>
           <div id="class-weights" class="muted">LogisticRegression(class_weight="balanced")</div>
         </section>
         <section>
-          <h3>Week 5 Predictor ROC-AUC &amp; Brier</h3>
+          <h3>Predictor quality</h3>
           <div id="ml-auc-brier" class="metric-big">—</div>
           <div id="ml-prf" class="muted">Precision / Recall / F1: —</div>
         </section>
@@ -333,7 +333,7 @@
 
       <div class="grid-2">
         <div>
-          <h3>Week 5 Outcome Predictor Calibration Curve (Predicted Success % vs. Actual Recovery %)</h3>
+          <h3>Prediction calibration</h3>
           <div class="table-wrap"><table>
             <thead>
               <tr>
@@ -345,7 +345,7 @@
               </tr>
             </thead>
             <tbody id="ml-cal-tbody">
-              <tr><td colspan="5" class="muted">Click “Run Complete Week 4+5 Training &amp; Baseline Suite” to train and calibrate.</td></tr>
+              <tr><td colspan="5" class="muted">Train the model to view predicted recovery versus observed outcomes.</td></tr>
             </tbody>
           </table></div>
         </div>
@@ -371,34 +371,34 @@
       </div>
     </section>
 
-    <!-- Row 5: Week 3 AI Diagnosis Card & Calibration -->
+    <!-- Incident diagnosis and confidence -->
     <div class="grid-2">
       <section>
-        <h2>Week 3 AI Diagnosis &amp; Evidence Citations (M2 &amp; M4)</h2>
+        <h2>Incident diagnosis</h2>
         <div id="diagnosis-card">
-          <p class="muted">Click <strong>“2. Run AI Diagnosis”</strong> or <strong>“3. Propose Fixes + ML Predictions”</strong>.</p>
+          <p class="muted">Run a diagnosis or propose remediation to review incident evidence.</p>
         </div>
       </section>
 
       <section>
-        <h2>Week 3 Diagnosis Calibration &amp; Cumulative Regret (`R_T`)</h2>
-        <p id="small-sample-banner" class="muted">Loading diagnosis metrics…</p>
+        <h2>Diagnosis confidence</h2>
+        <p id="small-sample-banner" class="muted">Loading confidence metrics…</p>
         <div class="grid" style="margin: 0.5rem 0;">
-          <div><strong>Diag Runs (N):</strong> <span id="eval-n">0</span></div>
-          <div><strong>Diag Accuracy:</strong> <span id="eval-acc">—</span> (<span id="eval-ci">CI: —</span>)</div>
-          <div><strong>Diag Brier:</strong> <span id="eval-brier">—</span></div>
-          <div><strong>Cum. Regret:</strong> <span id="eval-regret">0.000</span></div>
+          <div><strong>Diagnoses:</strong> <span id="eval-n">0</span></div>
+          <div><strong>Accuracy:</strong> <span id="eval-acc">—</span> (<span id="eval-ci">CI: —</span>)</div>
+          <div><strong>Brier score:</strong> <span id="eval-brier">—</span></div>
+          <div><strong>Decision regret:</strong> <span id="eval-regret">0.000</span></div>
         </div>
-        <h3>Extracted Pre-Action Features (`features_json`)</h3>
+        <h3>Signals used for the decision</h3>
         <pre id="feature-vector">No diagnosis run yet.</pre>
       </section>
     </div>
 
-    <!-- Week 6–7: experience policy and honest evaluation -->
+    <!-- Policy comparison and evaluation -->
     <section id="learning">
-      <h2>Week 6–7: Experience Learning &amp; Evaluation</h2>
-      <p class="muted">Week 6 uses UCB1 over completed outcomes for the diagnosed component. Only actions allowed by the existing safety gate can be selected; R1/R2 still require operator approval. Week 7 reports sample counts, uncertainty, scenario breakdowns, and estimated regret.</p>
-      <button id="refresh-week67">Refresh Week 6–7 results</button>
+      <h2>Policy comparison</h2>
+      <p class="muted">Compare safe action-selection policies using completed outcomes, confidence intervals, scenario breakdowns, and estimated decision regret.</p>
+      <button id="refresh-week67" class="secondary">Refresh comparison</button>
       <p id="wk67-status" class="muted">Loading evaluation…</p>
       <div class="table-wrap">
         <table>
@@ -406,7 +406,7 @@
           <tbody id="wk67-policy-table"><tr><td colspan="4" class="muted">No completed runs yet.</td></tr></tbody>
         </table>
       </div>
-      <p><strong>Week 6 estimated cumulative decision regret:</strong> <span id="wk6-regret">—</span></p>
+      <p><strong>Estimated decision regret:</strong> <span id="wk6-regret">—</span></p>
       <p class="muted">This regret is estimated from prior observed action success rates, not a counterfactual outcome. Use repeated, balanced runs before making a performance claim.</p>
       <pre id="wk7-holdout">Held-out evaluation is not available yet.</pre>
     </section>
@@ -414,13 +414,13 @@
     <!-- Row 6: Readable Incident Timeline & Structured Application Logs -->
     <div id="activity" class="grid-2">
       <section>
-        <h2>Readable Incident Timeline (`incidents`) &amp; Audit Events (`audit_logs`)</h2>
+      <h2>Incident history and audit trail</h2>
         <ul id="incident-timeline" class="timeline-list">
           <li class="muted">Loading incident timeline…</li>
         </ul>
       </section>
       <section>
-        <h2>Structured Application &amp; Fault Logs (Loki + `application_logs`)</h2>
+        <h2>Application event log</h2>
         <pre id="app-logs">Loading structured logs…</pre>
       </section>
     </div>
